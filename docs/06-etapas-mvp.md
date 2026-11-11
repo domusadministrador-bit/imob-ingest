@@ -160,7 +160,7 @@ O tenant é a organização. Todo cadastro cria uma organização pessoal de um 
 9. Link compartilhável: criação, revogação, página `/s/{token}` em HTML com prévia.
 10. Admin atrás de `is_staff`.
 11. Eventos da métrica principal.
-12. SPA: entrar, escolha "sou comprador" ou "sou imobiliária", cadastro da imobiliária, membros e convites, troca de organização no menu, salvos, buscas salvas, avisos, preferências de e-mail.
+12. SPA: entrar, escolha "sou comprador ou corretor autônomo" ou "sou imobiliária", cadastro da imobiliária, membros e convites, troca de organização no menu, salvos, buscas salvas, avisos, preferências de e-mail.
 13. **(humana)** Registrar o domínio; configurar SPF, DKIM e DMARC.
 
 ### Critérios de aceite

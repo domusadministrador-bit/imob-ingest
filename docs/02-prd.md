@@ -36,13 +36,14 @@ Tudo sai de dados públicos e da lista diária da Caixa. **O MVP não usa IA** e
 | --- | --- |
 | **Pequeno investidor** | Compra com frequência e hoje usa um agregador. **É o alvo da primeira prospecção** |
 | **Comprador leigo** | Quer morar ou fazer um primeiro investimento. Avalia de 3 a 10 imóveis durante algumas semanas |
+| **Corretor autônomo** | Trabalha sozinho, pesquisa imóveis da Caixa para os próprios clientes e envia a ficha a eles |
 | **Imobiliária** | Equipe de corretores que pesquisa imóveis da Caixa para clientes, divide os imóveis entre si e envia a ficha ao cliente |
 
 **São dois tipos de cliente, e os dois entram no MVP:**
 
 | Tipo | Conta | O que tem a mais |
 | --- | --- | --- |
-| **Pessoa** | Individual | — |
+| **Pessoa** (cliente final ou corretor autônomo) | Individual | — |
 | **Imobiliária** | De equipe, com vários membros | Convites, papéis, imóveis salvos compartilhados, responsável por imóvel |
 
 Por baixo, as duas são a mesma coisa: uma **organização**. A pessoa tem uma organização de um membro só; a imobiliária tem uma organização com vários. Os imóveis salvos, as notas e as buscas pertencem à organização. Assim, uma pessoa que vira imobiliária não perde nada, e um corretor pode ter a conta pessoal e a da imobiliária com o mesmo login.
@@ -122,7 +123,7 @@ Não há nota de 0 a 100, semáforo verde nem selo de "imóvel seguro".
 
 **Conta e acompanhamento**
 
-- Cadastro por código enviado ao e-mail e por Google. No cadastro, a pessoa escolhe: "sou comprador" ou "sou imobiliária".
+- Cadastro por código enviado ao e-mail e por Google. No cadastro, a pessoa escolhe: "sou comprador ou corretor autônomo" ou "sou imobiliária".
 - Cadastro de imobiliária: nome da imobiliária, CRECI (opcional), cidade e UF.
 - Imobiliária convida membros por e-mail, com papel: dono, administrador ou membro.
 - Quem participa de mais de uma organização troca a organização ativa no menu.
