@@ -9,7 +9,7 @@ import (
 	"imob/internal/platform/db/dbtest"
 )
 
-var initTables = []string{"collection_runs", "source_files", "probe_requests"}
+var initTables = []string{"collection_runs", "source_files", "probe_requests", "river_job", "river_leader", "river_queue"}
 
 // Ida, volta e ida de novo de todas as migrações, num banco vazio.
 func TestMigrationsUpDownUp(t *testing.T) {

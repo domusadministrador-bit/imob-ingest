@@ -12,6 +12,8 @@ sql:
         emit_interface: true
         emit_empty_slices: true
         emit_pointers_for_null_types: true
+        # Só gera structs das tabelas que as consultas usam (as do River ficam de fora).
+        omit_unused_structs: true
         overrides:
           - db_type: timestamptz
             go_type: time.Time

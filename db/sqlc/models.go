@@ -7,24 +7,7 @@ package sqlc
 import (
 	"net/netip"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
-
-type CollectionRun struct {
-	ID              int64
-	Uf              string
-	StartedAt       time.Time
-	FinishedAt      *time.Time
-	Status          string
-	HttpStatus      *int32
-	Bytes           *int64
-	FileSha256      *string
-	ListGeneratedOn pgtype.Date
-	Rows            *int32
-	Error           *string
-	IsInitialLoad   bool
-}
 
 type ProbeRequest struct {
 	ID          int64
@@ -39,13 +22,4 @@ type ProbeRequest struct {
 	Valid       bool
 	LatencyMs   int32
 	Error       *string
-}
-
-type SourceFile struct {
-	Sha256          string
-	Uf              string
-	ListGeneratedOn pgtype.Date
-	Path            string
-	Bytes           int64
-	CreatedAt       time.Time
 }
