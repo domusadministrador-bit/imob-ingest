@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -74,11 +73,7 @@ func (c *Collector) client() *http.Client {
 	if c.Client != nil {
 		return c.Client
 	}
-	return &http.Client{
-		Timeout: 90 * time.Second,
-		// Um redirecionamento é tratado como sinal de bloqueio; por isso não é seguido.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	return NewHTTPClient()
 }
 
 // BlockedUntil devolve até quando a coleta está suspensa por um bloqueio anterior.
@@ -146,43 +141,20 @@ func (c *Collector) Run(ctx context.Context, ufs []string) ([]Record, error) {
 func (c *Collector) collectUF(ctx context.Context, uf string, known map[string]string) Record {
 	rec := Record{At: c.now().UTC(), UF: uf, Status: StatusFailed}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ListURL(c.BaseURL, uf), nil)
-	if err != nil {
-		rec.Error = err.Error()
-		return rec
-	}
-	req.Header.Set("User-Agent", c.UserAgent)
-
-	resp, err := c.client().Do(req)
-	if err != nil {
-		rec.Error = err.Error()
-		return rec
-	}
-	defer resp.Body.Close()
-	rec.HTTPStatus = resp.StatusCode
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
-	if err != nil {
-		rec.Error = err.Error()
-		return rec
-	}
-	rec.Bytes = len(body)
-
-	if LooksBlocked(resp.StatusCode, resp.Header.Get("Location"), body) {
+	resp := Fetch(ctx, c.client(), c.BaseURL, uf, c.UserAgent)
+	rec.HTTPStatus = resp.HTTPStatus
+	rec.Bytes = len(resp.Body)
+	switch resp.Outcome {
+	case OutcomeBlocked:
 		rec.Status = StatusBlocked
-		rec.Error = ErrBlocked.Error()
+		rec.Error = resp.Err.Error()
 		return rec
-	}
-	if resp.StatusCode != http.StatusOK {
-		rec.Error = fmt.Sprintf("HTTP %d", resp.StatusCode)
+	case OutcomeFailed:
+		rec.Error = resp.Err.Error()
 		return rec
 	}
 
-	meta, err := Validate(body)
-	if err != nil {
-		rec.Error = err.Error()
-		return rec
-	}
+	body, meta := resp.Body, resp.Meta
 	sum := sha256.Sum256(body)
 	rec.SHA256 = hex.EncodeToString(sum[:])
 	rec.ListGeneratedOn = meta.GeneratedOn
