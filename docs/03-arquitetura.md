@@ -91,7 +91,8 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 /internal/share/              links públicos e HTML com prévia
 /internal/admin/
 /db/migration/                golang-migrate: NNNNNN_nome.up.sql e .down.sql
-/db/queries/                  sqlc
+/db/query/                    consultas SQL do sqlc
+/db/sqlc/                     código gerado pelo sqlc (um pacote só, com a interface Querier)
 /rules/                       regras e textos em YAML, versionados
 /web/                         SPA Vite
 /workers-py/geocode/          contêiner Python
@@ -100,7 +101,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 /docs/
 ```
 
-Regra de dependência: `platform` não importa módulo de domínio. Módulos de domínio não importam uns aos outros; quando um precisa do outro, depende de uma interface pequena declarada em quem consome.
+Regra de dependência: `platform` não importa módulo de domínio. O adaptador `postgres/` de cada módulo usa `db/sqlc` e converte as linhas para os tipos do domínio. Módulos de domínio não importam uns aos outros; quando um precisa do outro, depende de uma interface pequena declarada em quem consome.
 
 ### Como front e back conversam
 

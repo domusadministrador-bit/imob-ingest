@@ -5,10 +5,11 @@ DB_URL=postgresql://imob:imob@localhost:54320/imob?sslmode=disable
 
 # Ferramentas com versão fixa, rodadas com `go run` (nada para instalar).
 MIGRATE=go run -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+SQLC=CGO_ENABLED=0 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 MOCKERY=go run github.com/vektra/mockery/v3@v3.9.1
 
 # Arquivos produzidos por `make generate`. Ficam no git.
-GENERATED=':(glob)**/mocks_test.go' web/openapi.json
+GENERATED=db/sqlc ':(glob)**/mocks_test.go' web/openapi.json
 
 # Banco e serviços
 
@@ -43,17 +44,21 @@ new_migration:
 
 # Código gerado
 
+sqlc:
+	$(SQLC) generate
+
 mock:
 	$(MOCKERY)
 
 openapi:
 	go run ./cmd/app openapi > web/openapi.json
 
-generate: mock openapi
+generate: sqlc mock openapi
 
 generate-check: generate
 	git diff --exit-code -- $(GENERATED)
-	@test -z "$$(git status --porcelain -- $(GENERATED))" || { git status --short -- $(GENERATED); exit 1; }
+	@test -z "$$(git ls-files --others --exclude-standard -- $(GENERATED))" || \
+		{ echo "arquivos gerados fora do git:"; git ls-files --others --exclude-standard -- $(GENERATED); exit 1; }
 
 # Go
 
@@ -81,4 +86,4 @@ coletor:
 ci: fmt-check vet generate-check test
 
 .PHONY: postgres up down logs migrateup migrateup1 migratedown migratedown1 new_migration \
-	mock openapi generate generate-check fmt fmt-check vet test test-short server coletor ci
+	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor ci
