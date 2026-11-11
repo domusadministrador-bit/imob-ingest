@@ -9,6 +9,10 @@ import (
 
 func noEnv(string) string { return "" }
 
+func envWith(vars map[string]string) func(string) string {
+	return func(name string) string { return vars[name] }
+}
+
 func TestRunWithoutArgsShowsUsage(t *testing.T) {
 	var stderr bytes.Buffer
 	if code := run(context.Background(), nil, noEnv, &bytes.Buffer{}, &stderr); code != exitUsage {
