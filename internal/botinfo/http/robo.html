@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Name}} — o robô do Imob</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; background: #fff; }
+  code { background: #f2f2f2; padding: 0 .25rem; border-radius: 3px; word-break: break-all; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  @media (prefers-color-scheme: dark) { body { color: #eee; background: #111; } code { background: #222; } a { color: #8ab4f8; } }
+</style>
+</head>
+<body>
+<h1>{{.Name}}</h1>
+
+<p>O {{.Name}} é o robô do Imob, uma plataforma que mostra os imóveis à venda pela Caixa Econômica Federal com fonte e data em cada informação. O Imob não tem vínculo com a Caixa.</p>
+
+<h2>O que ele baixa</h2>
+<p>Só a lista pública de imóveis à venda, um arquivo por UF:</p>
+<p><code>{{.ListURL}}</code></p>
+<p>Ele não acessa páginas de imóvel, matrículas, editais nem fotos.</p>
+
+<h2>Como ele se comporta</h2>
+<ul>
+  <li>{{.PerDay}} requisições por dia, uma por UF, em sequência, com {{.Interval}} segundos entre elas.</li>
+  <li>Sai sempre do mesmo endereço IP e se identifica no cabeçalho <code>User-Agent</code> como <code>{{.Name}}/{{.Version}}</code>, com o contato abaixo.</li>
+  <li>Não contorna proteção: ao primeiro sinal de bloqueio, para e só volta a tentar depois de {{.Pause}} horas.</li>
+</ul>
+
+<h2>Contato</h2>
+{{if .ContactURL -}}
+<p>Para pedir que o robô pare ou mude a frequência: <a href="{{.ContactURL}}">{{.Contact}}</a>.</p>
+{{- else if .Contact -}}
+<p>Para pedir que o robô pare ou mude a frequência: {{.Contact}}.</p>
+{{- else -}}
+<p>Contato ainda não configurado.</p>
+{{- end}}
+</body>
+</html>

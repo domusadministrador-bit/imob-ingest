@@ -44,7 +44,7 @@ func TestRouterServesHealth(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"status":"ok"`) {
 		t.Errorf("/api/v1/health = %d %s", rec.Code, rec.Body.String())
 	}
-	for _, path := range []string{"/healthz", "/readyz", "/api/v1/openapi.json"} {
+	for _, path := range []string{"/healthz", "/readyz", "/api/v1/openapi.json", "/robo"} {
 		if rec := get(h, path); rec.Code != http.StatusOK {
 			t.Errorf("%s = %d, esperado 200", path, rec.Code)
 		}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	botinfohttp "imob/internal/botinfo/http"
 	"imob/internal/health"
 	healthhttp "imob/internal/health/http"
 	"imob/internal/platform/config"
@@ -26,6 +27,8 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 	healthHandler := healthhttp.New(svc.health, log)
 	healthHandler.Register(v1)
 	healthHandler.Probes(mux)
+
+	botinfohttp.New(cfg.BotContact).Register(mux)
 
 	return httpx.Middleware(log, mux), api
 }
