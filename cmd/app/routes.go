@@ -11,6 +11,7 @@ import (
 	healthhttp "imob/internal/health/http"
 	"imob/internal/platform/config"
 	"imob/internal/platform/httpx"
+	"imob/internal/platform/webui"
 )
 
 // services são os casos de uso que as rotas usam, já montados.
@@ -29,6 +30,9 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 	healthHandler.Probes(mux)
 
 	botinfohttp.New(cfg.BotContact).Register(mux)
+
+	// O resto é a SPA. Os padrões mais específicos acima têm prioridade no ServeMux.
+	mux.Handle("GET /", webui.Handler(webui.FS()))
 
 	return httpx.Middleware(log, mux), api
 }

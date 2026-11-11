@@ -9,7 +9,7 @@ SQLC=CGO_ENABLED=0 go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 MOCKERY=go run github.com/vektra/mockery/v3@v3.9.1
 
 # Arquivos produzidos por `make generate`. Ficam no git.
-GENERATED=db/sqlc ':(glob)**/mocks_test.go' web/openapi.json
+GENERATED=db/sqlc ':(glob)**/mocks_test.go' web/openapi.json web/src/api/schema.d.ts
 
 # Banco e serviços
 
@@ -50,8 +50,9 @@ sqlc:
 mock:
 	$(MOCKERY)
 
-openapi:
+openapi: web/node_modules
 	go run ./cmd/app openapi > web/openapi.json
+	cd web && npm run api
 
 generate: sqlc mock openapi
 
@@ -83,7 +84,27 @@ server:
 coletor:
 	go build -o bin/coletor ./cmd/coletor
 
-ci: fmt-check vet generate-check test
+# Front (web/)
+
+web/node_modules: web/package-lock.json
+	cd web && npm ci
+	@touch web/node_modules
+
+web-dev: web/node_modules
+	cd web && npm run dev
+
+web-check: web/node_modules
+	cd web && npm run check
+
+web-build: web/node_modules
+	cd web && npm run build
+
+# Binário com a SPA embutida
+build: web-build
+	go build -tags embedspa -o bin/app ./cmd/app
+
+ci: fmt-check vet generate-check test web-check web-build
 
 .PHONY: postgres up down logs migrateup migrateup1 migratedown migratedown1 new_migration \
-	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor ci
+	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor \
+	web-dev web-check web-build build ci

@@ -12,7 +12,7 @@
 /coletor
 /app
 /web/node_modules/
-/web/dist/
+/internal/platform/webui/dist/
 
 # Saídas de sessões do Claude (zips e rascunhos); ficam só no disco
 /Claude outputs/
