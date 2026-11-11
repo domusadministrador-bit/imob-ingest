@@ -9,6 +9,12 @@
 //	go run ./cmd/coletor -contato voce@exemplo.com
 //	go run ./cmd/coletor -contato voce@exemplo.com -ufs RJ,GO,SP
 //
+// Para o agendamento diário, compile um binário (make coletor) e agende bin/coletor:
+// assim, mudanças no código não interrompem a coleta.
+//
+// O contato também pode vir de BOT_CONTACT (ou IMOB_CONTATO, nome antigo) e a URL da
+// página /robo, quando houver domínio, de BOT_INFO_URL.
+//
 // Saída: dados/bruto/<UF>/<data>_Lista_imoveis_<UF>_<hash>.csv e dados/bruto/coletas.jsonl.
 //
 // Códigos de saída: 0 = tudo certo; 1 = alguma UF falhou; 2 = bloqueio (a coleta fica
@@ -19,29 +25,43 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"strings"
 	"time"
 
+	"imob/internal/botinfo"
 	"imob/internal/caixa"
 )
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
 
 func main() {
 	var (
 		dir      = flag.String("dir", "dados/bruto", "pasta onde guardar os arquivos")
 		ufsFlag  = flag.String("ufs", "", "UFs separadas por vírgula (padrão: todas as 27)")
-		contact  = flag.String("contato", os.Getenv("IMOB_CONTATO"), "e-mail ou URL de contato do responsável pelo robô (obrigatório)")
+		contact  = flag.String("contato", firstNonEmpty(os.Getenv("BOT_CONTACT"), os.Getenv("IMOB_CONTATO")), "e-mail ou URL de contato do responsável pelo robô (obrigatório)")
+		infoURL  = flag.String("robo-url", os.Getenv("BOT_INFO_URL"), "endereço público da página /robo (opcional enquanto não há domínio)")
 		interval = flag.Duration("intervalo", 10*time.Second, "espera entre uma UF e a próxima (mínimo 5s)")
 		base     = flag.String("base", caixa.BaseURL, "endereço base da lista (só mude em testes)")
 	)
 	flag.Parse()
 	log.SetFlags(log.LstdFlags)
 
-	if strings.TrimSpace(*contact) == "" {
-		log.Fatal("informe -contato (ou a variável IMOB_CONTATO): o robô precisa se identificar")
+	bot, err := botinfo.New(*contact, *infoURL)
+	if errors.Is(err, botinfo.ErrNoContact) {
+		log.Fatal("informe -contato (ou a variável BOT_CONTACT): o robô precisa se identificar")
+	}
+	if err != nil {
+		log.Fatal(err)
 	}
 	if *interval < 5*time.Second {
 		log.Fatal("-intervalo não pode ser menor que 5s")
@@ -61,7 +81,7 @@ func main() {
 
 	collector := &caixa.Collector{
 		BaseURL:   *base,
-		UserAgent: fmt.Sprintf("ImobBot/0.1 (coleta diaria da lista publica; contato: %s)", *contact),
+		UserAgent: bot.UserAgent(),
 		Dir:       *dir,
 		Interval:  *interval,
 		RetryWait: 30 * time.Second,

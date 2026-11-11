@@ -57,6 +57,10 @@ test: ## Todos os testes, inclusive os de integração (precisa de Docker)
 test-short: ## Só os testes unitários, sem Docker
 	$(GO) test -short -count=1 ./...
 
+.PHONY: coletor
+coletor: ## Compila o coletor em bin/coletor, para o agendamento diário
+	$(GO) build -o bin/coletor ./cmd/coletor
+
 .PHONY: run-api
 run-api: ## Roda a API fora do Docker (precisa do banco: make db-up)
 	$(APP) api
