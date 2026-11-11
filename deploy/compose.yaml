@@ -1,0 +1,29 @@
+# Serviços do Imob. Suba da raiz do repositório com `docker compose up`
+# (o compose.yaml da raiz inclui este arquivo).
+#
+# Toda variável tem valor padrão: sem .env, sobe para desenvolvimento local.
+# Portas publicadas só em 127.0.0.1. Em produção, o Caddy entra na frente da api.
+
+name: imob
+
+services:
+  db:
+    image: postgis/postgis:18-3.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: imob
+      POSTGRES_USER: imob
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-imob}
+    volumes:
+      # A partir do Postgres 18, o volume fica em /var/lib/postgresql.
+      - db-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${HOST_DB_PORT:-54320}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imob -d imob"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:

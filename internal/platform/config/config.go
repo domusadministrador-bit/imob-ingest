@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"net/url"
 	"sort"
 	"strings"
@@ -72,6 +73,11 @@ func Load(getenv func(string) string) (Config, error) {
 	if cfg.BotInfoURL != "" {
 		if u, err := url.Parse(cfg.BotInfoURL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 			r.fail("BOT_INFO_URL deve ser uma URL http(s) completa, veio %q", cfg.BotInfoURL)
+		}
+	}
+	if cfg.ProbeSourceIP != "" {
+		if _, err := netip.ParseAddr(cfg.ProbeSourceIP); err != nil {
+			r.fail("PROBE_SOURCE_IP deve ser um endereço IP, veio %q", cfg.ProbeSourceIP)
 		}
 	}
 	if cfg.HeartbeatEvery < time.Minute {

@@ -1,0 +1,6 @@
+# Ponto de entrada do docker compose. Os serviços estão em deploy/compose.yaml.
+# O .env desta pasta, se existir, vale para eles (ver .env.example).
+#
+#   docker compose up      sobe tudo para desenvolvimento local
+include:
+  - deploy/compose.yaml

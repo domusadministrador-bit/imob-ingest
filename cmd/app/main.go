@@ -54,7 +54,9 @@ type command struct {
 }
 
 func commands() []command {
-	return []command{}
+	return []command{
+		migrateCommand(),
+	}
 }
 
 func run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {

@@ -71,6 +71,7 @@ func TestLoadRejectsInvalid(t *testing.T) {
 		"produção sem contato":       {map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://db/x"}, "BOT_CONTACT"},
 		"contato só com espaços":     {map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://db/x", "BOT_CONTACT": "   "}, "BOT_CONTACT"},
 		"banco com URL malformada":   {map[string]string{"DATABASE_URL": "postgres://%zz"}, "DATABASE_URL"},
+		"IP de origem inválido":      {map[string]string{"PROBE_SOURCE_IP": "meu-servidor"}, "PROBE_SOURCE_IP"},
 		"vários erros de uma só vez": {map[string]string{"APP_ENV": "x", "LOG_LEVEL": "y"}, "LOG_LEVEL"},
 	}
 	for name, c := range cases {
