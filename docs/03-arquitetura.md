@@ -89,6 +89,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 /internal/clock/              Relógio da Caixa: sobrevivência, preço de saída, ondas
 /internal/sheet/              ficha: regras, custo total, resumo
 /internal/auth/               código por e-mail, Google, sessões
+/internal/orgs/               organizações (pessoa e imobiliária), membros, papéis, convites
 /internal/saved/              imóveis salvos, preço-alvo, notas
 /internal/alerts/             buscas salvas, e-mail diário
 /internal/share/              links públicos e HTML com prévia
@@ -127,6 +128,9 @@ Código, tabelas e rotas em inglês. Interface e documentação em português.
 | Onda de corte | `price_wave` |
 | Ponto de atenção | `finding` |
 | Ficha | `sheet` |
+| Organização (pessoa ou imobiliária) | `org`, com `kind`: `personal` ou `agency` |
+| Membro e papel | `membership`, com `role`: `owner`, `admin`, `member` |
+| Convite | `invite` |
 | Imóvel salvo | `saved_listing` |
 | Busca salva | `saved_search` |
 | Link compartilhável | `share_link` |
@@ -205,32 +209,46 @@ Só as colunas que definem o desenho.
 
 **`findings`** — `sheet_id`, `axis`, `rule_id`, `level`, `params` (jsonb), `source` (jsonb: nome, data, link), `todo_id`, `order`.
 
-### 5.5 Conta (todas as tabelas de usuário têm `user_id`)
+### 5.5 Conta e organizações
+
+São dois tipos de cliente, pessoa e imobiliária, e um modelo só: **o tenant é a organização**. Todo cadastro cria uma organização `personal` de um membro. Uma imobiliária é uma organização `agency` com vários membros. Um usuário pode pertencer a várias organizações e a sessão guarda qual está ativa.
 
 **`users`** — `id`, `email` (único), `name`, `google_sub`, `is_staff`.
+
+**`orgs`** — `id`, `kind` (`personal`, `agency`), `name`, `creci` (opcional), `city`, `uf`, `created_by`.
+
+**`memberships`** — `org_id`, `user_id`, `role` (`owner`, `admin`, `member`). Toda organização tem pelo menos um `owner`.
+
+**`invites`** — `org_id`, `email`, `role`, `token_hash`, `invited_by`, `expires_at` (7 dias), `accepted_at`.
+
+As tabelas abaixo, de `saved_listings` a `events`, pertencem à organização e têm `org_id`.
 
 **`login_codes`** — `email`, `code_hash`, `expires_at`, `used_at`, `attempts`. Validade de 15 minutos, uso único.
 
 **`sessions`** — tabela do `scs`.
 
-**`saved_listings`** — `user_id`, `listing_id`, `status` (`watching`, `analyzing`, `bid_sent`, `bought`, `discarded`), `target_price_cents`, `cost_overrides` (jsonb), `notes`.
+**`saved_listings`** — `org_id`, `listing_id`, `status` (`watching`, `analyzing`, `bid_sent`, `bought`, `discarded`), `target_price_cents`, `cost_overrides` (jsonb), `added_by`, `assignee_id` (responsável, opcional).
 
-**`saved_searches`** — `user_id`, `name`, `filters` (jsonb), `alert_enabled`, `last_run_at`.
+**`saved_notes`** — `org_id`, `saved_listing_id`, `author_id`, `body`, `created_at`.
 
-**`notifications`** — `user_id`, `kind`, `listing_id`, `payload`, `created_at`, `read_at`, `emailed_at`.
+**`saved_searches`** — `org_id`, `user_id` (quem recebe o alerta), `name`, `filters` (jsonb), `alert_enabled`, `last_run_at`.
 
-**`share_links`** — `user_id`, `token` (aleatório, 128 bits ou mais), `listing_id`, `revoked_at`, `views`.
+**`notifications`** — `org_id`, `user_id`, `kind`, `listing_id`, `payload`, `created_at`, `read_at`, `emailed_at`. Mudança em imóvel salvo avisa o responsável; sem responsável, todos os membros.
+
+**`share_links`** — `org_id`, `created_by`, `token` (aleatório, 128 bits ou mais), `listing_id`, `revoked_at`, `views`.
 
 **`intents`** — `user_id` (opcional), `kind` (`pro_plan`, `read_registry`), `listing_id`, `created_at`.
 
-**`events`** — `user_id`, `name`, `props`, `created_at`. Sem IP. Retenção de 12 meses.
+**`events`** — `org_id`, `user_id`, `name`, `props`, `created_at`. Sem IP. Retenção de 12 meses.
 
 **`probe_requests`** — registro do teste de viabilidade: `requested_at`, `uf`, `url`, `source_ip`, `http_status`, `bytes`, `content_type`, `blocked`, `valid`, `latency_ms`, `error`.
 
 ### 5.6 Isolamento
 
-- Toda consulta a tabela de usuário recebe o `user_id` por um tipo `UserScope` obrigatório na assinatura da função.
-- Um teste percorre todas as rotas registradas com o usuário A tentando acessar recursos do usuário B e exige 404. Rota nova fora do teste quebra a integração contínua.
+- Toda consulta a tabela de organização recebe o `org_id` por um tipo `OrgScope` obrigatório na assinatura da função. Não existe consulta "sem escopo" nesses pacotes.
+- Row Level Security ativa nas tabelas de organização, com `SET LOCAL app.org_id` por transação e `FORCE ROW LEVEL SECURITY`. O papel de banco da aplicação não tem `BYPASSRLS`.
+- Um teste percorre todas as rotas registradas com um membro da organização A tentando acessar recursos da B e exige 404. Outro confere que membro comum não executa ação de administrador. Rota nova fora do teste quebra a integração contínua.
+- Papéis: `owner` faz tudo, inclusive excluir a organização; `admin` gerencia membros e convites; `member` usa imóveis salvos, notas e buscas.
 
 ## 6. API (rascunho)
 
@@ -242,7 +260,8 @@ Prefixo `/api/v1`. O contrato real é o OpenAPI gerado.
 | Busca | `GET /places?q=` |
 | Relógio | `GET /listings/{id}/clock` · `GET /price-waves?uf=` |
 | Conta | `POST /auth/code/request` · `POST /auth/code/verify` · `GET /auth/google/start` · `GET /auth/google/callback` · `POST /auth/logout` · `GET /me` |
-| Salvos | `GET/POST /saved` · `PATCH/DELETE /saved/{id}` |
+| Organizações | `GET /orgs` · `POST /orgs` (cria imobiliária) · `POST /orgs/{id}/activate` · `GET /orgs/{id}/members` · `PATCH/DELETE /orgs/{id}/members/{userId}` · `GET/POST /orgs/{id}/invites` · `DELETE /orgs/{id}/invites/{inviteId}` · `POST /invites/accept` |
+| Salvos | `GET/POST /saved` · `PATCH/DELETE /saved/{id}` · `GET/POST /saved/{id}/notes` |
 | Alertas | `GET/POST /saved-searches` · `PATCH/DELETE /saved-searches/{id}` · `GET /notifications` · `POST /notifications/read` |
 | Compartilhar | `POST /listings/{id}/share-links` · `DELETE /share-links/{id}` |
 | Medição | `POST /intent` |

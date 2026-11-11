@@ -36,8 +36,16 @@ Tudo sai de dados públicos e da lista diária da Caixa. **O MVP não usa IA** e
 | --- | --- |
 | **Pequeno investidor** | Compra com frequência e hoje usa um agregador. **É o alvo da primeira prospecção** |
 | **Comprador leigo** | Quer morar ou fazer um primeiro investimento. Avalia de 3 a 10 imóveis durante algumas semanas |
+| **Imobiliária** | Equipe de corretores que pesquisa imóveis da Caixa para clientes, divide os imóveis entre si e envia a ficha ao cliente |
 
-O MVP é para quem compra sozinho. Cada cadastro é uma conta individual.
+**São dois tipos de cliente, e os dois entram no MVP:**
+
+| Tipo | Conta | O que tem a mais |
+| --- | --- | --- |
+| **Pessoa** | Individual | — |
+| **Imobiliária** | De equipe, com vários membros | Convites, papéis, imóveis salvos compartilhados, responsável por imóvel |
+
+Por baixo, as duas são a mesma coisa: uma **organização**. A pessoa tem uma organização de um membro só; a imobiliária tem uma organização com vários. Os imóveis salvos, as notas e as buscas pertencem à organização. Assim, uma pessoa que vira imobiliária não perde nada, e um corretor pode ter a conta pessoal e a da imobiliária com o mesmo login.
 
 **O MVP precisa provar duas coisas:**
 
@@ -114,8 +122,11 @@ Não há nota de 0 a 100, semáforo verde nem selo de "imóvel seguro".
 
 **Conta e acompanhamento**
 
-- Cadastro por código enviado ao e-mail e por Google.
-- Imóveis salvos, com status, preço-alvo e notas.
+- Cadastro por código enviado ao e-mail e por Google. No cadastro, a pessoa escolhe: "sou comprador" ou "sou imobiliária".
+- Cadastro de imobiliária: nome da imobiliária, CRECI (opcional), cidade e UF.
+- Imobiliária convida membros por e-mail, com papel: dono, administrador ou membro.
+- Quem participa de mais de uma organização troca a organização ativa no menu.
+- Imóveis salvos, com status, preço-alvo e notas. Na imobiliária, todos os membros veem os mesmos imóveis salvos, cada imóvel pode ter um responsável e cada nota mostra o autor.
 - Um e-mail diário com o que mudou: preço caiu, chegou ao preço-alvo, mudou de modalidade, saiu da lista.
 - Buscas salvas com alerta de imóveis novos.
 - Link compartilhável da ficha, sem login, com prévia para WhatsApp.
@@ -185,14 +196,18 @@ O mesmo imóvel no agregador e no Imob:
 | RF16 | Relógio | Preço-alvo por imóvel salvo, com aviso quando for atingido |
 | RF17 | Ficha | Custo total estimado, com parcelas abertas, origem de cada valor, edição e total em faixa |
 | RF18 | Ficha | Pontos de atenção por regra versionada, com fonte e data; resumo em uma frase; "o que fazer agora" |
-| RF19 | Conta | Cadastro e login por código de e-mail e por Google |
-| RF20 | Conta | Salvar imóvel, com status, preço-alvo e notas |
+| RF19 | Conta | Cadastro e login por código de e-mail e por Google. Todo cadastro cria uma organização pessoal |
+| RF20 | Conta | Salvar imóvel na organização ativa, com status, preço-alvo e notas com autor |
 | RF21 | Alertas | E-mail diário com as mudanças dos imóveis salvos |
 | RF22 | Alertas | Busca salva com alerta de imóveis novos |
 | RF23 | Compartilhar | Link público da ficha, com prévia, revogável |
 | RF24 | Admin | Situação da coleta por UF, falhas com reprocessar, contagens, qualidade da localização |
 | RF25 | Medição | Botões "Plano Pro" e "Ler matrícula com IA" que registram o interesse |
 | RF26 | Medição | Registrar os eventos da métrica principal |
+| RF27 | Imobiliária | Cadastrar imobiliária (organização de equipe) com nome, CRECI opcional, cidade e UF |
+| RF28 | Imobiliária | Convidar membros por e-mail com papel (dono, administrador, membro); aceitar convite; remover membro; trocar a organização ativa |
+| RF29 | Imobiliária | Imóveis salvos compartilhados entre os membros, com responsável por imóvel e filtro por responsável |
+| RF30 | Imobiliária | Isolar os dados entre organizações em todas as rotas, com teste automático |
 
 ## 9. Requisitos não funcionais
 
@@ -202,7 +217,7 @@ O mesmo imóvel no agregador e no Imob:
 | Disponibilidade | O site funciona com a Caixa fora do ar, usando os dados do último dia |
 | Coleta | Um único IP fixo, robô identificado com página de contato, intervalo entre requisições, parada ao primeiro bloqueio |
 | Confiabilidade | Falha em uma UF não interrompe as demais; toda falha aparece no admin |
-| Segurança | HTTPS, sessão segura, limite de requisições, dados de cada conta isolados, backup diário com restauração testada |
+| Segurança | HTTPS, sessão segura, limite de requisições, dados de cada organização isolados, backup diário com restauração testada |
 | Rastreabilidade | Fonte e data em toda informação exibida; regras versionadas |
 | Custo | Uma VPS; nenhum serviço pago por uso |
 | Ambientes | Tudo sobe localmente com um comando; a produção usa o mesmo Docker Compose |
@@ -237,6 +252,7 @@ As metas são hipóteses, a calibrar no beta.
 | Preferência | Prospects que, na demonstração, dizem que usariam junto ou no lugar do agregador | 3 de 5 |
 | Jornada | Cadastrados que avaliam a fundo 3 ou mais fichas | Pelo menos 40% |
 | Recorrência | Usuários com imóvel salvo ou busca salva ativos na semana | Pelo menos 25% |
+| Imobiliárias | Imobiliárias com 2 ou mais membros ativos no beta | Pelo menos 5 |
 | Interesse em pagar | Cliques em "Plano Pro" | Pelo menos 3% dos usuários ativos |
 | Interesse em IA | Cliques em "Ler matrícula com IA" | Medir; decide a próxima fase |
 
@@ -270,7 +286,7 @@ Detalhes em [03-arquitetura.md](03-arquitetura.md).
 
 ## 14. Etapas
 
-Estimativa: 10 a 13 semanas para 1 a 2 pessoas com agentes de código. Tarefas e critérios de aceite em [06-etapas-mvp.md](06-etapas-mvp.md).
+Estimativa: 11 a 14 semanas para 1 a 2 pessoas com agentes de código. Tarefas e critérios de aceite em [06-etapas-mvp.md](06-etapas-mvp.md).
 
 | Etapa | Entrega | Semanas | Critério para avançar |
 | --- | --- | --- | --- |
@@ -278,7 +294,7 @@ Estimativa: 10 a 13 semanas para 1 a 2 pessoas com agentes de código. Tarefas e
 | 1 | Catálogo: imóveis, histórico, eventos, admin de coleta | 1–2 | 7 dias seguidos sem intervenção |
 | 2 | Local e busca: localização, mapa, lista, filtros | 2–3 | 70% dos imóveis no número ou na rua |
 | 3 | Ficha: Raio-X, Radar, custo total, pontos de atenção | 2–3 | 100% dos imóveis com ficha; **demonstração a 5 prospects** |
-| 4 | Conta, imóveis salvos, preço-alvo, alertas, link compartilhável | 2 | **Beta fechado** com 10 a 20 convidados |
+| 4 | Contas de pessoa e de imobiliária, imóveis salvos, preço-alvo, alertas, link compartilhável | 3 | **Beta fechado** com 10 a 20 convidados, entre eles 3 imobiliárias |
 | 5 | Relógio da Caixa | 1–2 | Estatísticas ligadas onde houver dados |
 | 6 | Endurecimento, termos, medição | 1 | **Beta aberto** |
 

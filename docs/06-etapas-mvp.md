@@ -10,11 +10,11 @@ Plano de execução. Trabalhe na ordem. Uma etapa só começa quando a anterior 
 | 1 | Catálogo: imóveis, histórico, eventos, admin de coleta | 1–2 semanas |
 | 2 | Local e busca | 2–3 semanas |
 | 3 | Ficha: Raio-X, Radar, custo total, pontos de atenção | 2–3 semanas |
-| 4 | Conta, imóveis salvos, preço-alvo, alertas, link compartilhável | 2 semanas |
+| 4 | Contas de pessoa e de imobiliária, imóveis salvos, preço-alvo, alertas, link compartilhável | 3 semanas |
 | 5 | Relógio da Caixa | 1–2 semanas |
 | 6 | Endurecimento, termos, medição | 1 semana |
 
-Total estimado: 10 a 13 semanas para 1 a 2 pessoas com agentes de código.
+Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 
 **Marcos:** fim da Etapa 3 = demonstração a prospects. Fim da Etapa 4 = beta fechado. Fim da Etapa 6 = beta aberto.
 
@@ -138,33 +138,40 @@ Total estimado: 10 a 13 semanas para 1 a 2 pessoas com agentes de código.
 
 ---
 
-## Etapa 4 — Conta, salvos, alertas, compartilhamento
+## Etapa 4 — Contas, salvos, alertas, compartilhamento
 
-**Objetivo:** o usuário cria conta, acompanha imóveis e volta por causa dos avisos.
+**Objetivo:** os dois tipos de cliente (pessoa e imobiliária) criam conta, acompanham imóveis e voltam por causa dos avisos.
+
+O tenant é a organização. Todo cadastro cria uma organização pessoal de um membro. Uma imobiliária é uma organização de equipe. Não há dois modelos de dados.
 
 ### Tarefas
 
-1. Migração: `users`, `login_codes`, `sessions`, `saved_listings`, `saved_searches`, `notifications`, `share_links`, `intents`, `events`.
-2. Login por código de 6 dígitos (15 minutos, uso único, hash no banco, limite de tentativas) e por Google.
-3. Sessão e tipo `UserScope` obrigatório nos pacotes de usuário.
-4. **Teste de isolamento** percorrendo todas as rotas registradas.
-5. Imóveis salvos: status, preço-alvo, notas, parcelas de custo editadas.
+1. Migração: `users`, `login_codes`, `sessions`, `orgs`, `memberships`, `invites`, `saved_listings`, `saved_notes`, `saved_searches`, `notifications`, `share_links`, `intents`, `events`. Toda tabela de organização tem `org_id`.
+2. Login por código de 6 dígitos (15 minutos, uso único, hash no banco, limite de tentativas) e por Google. O primeiro login cria a organização pessoal.
+   - Cadastro de imobiliária (`internal/orgs`): nome, CRECI opcional, cidade e UF. Quem cria vira dono.
+   - Convites por e-mail com papel, validade de 7 dias, token de uso único. Aceitar convite, remover membro, trocar a organização ativa.
+   - Papéis: dono (tudo, inclusive excluir a organização), administrador (membros e convites), membro (imóveis salvos, notas, buscas).
+3. Sessão com a organização ativa. Tipo `OrgScope` obrigatório nos pacotes de organização. Row Level Security nas tabelas de organização.
+4. **Teste de isolamento** percorrendo todas as rotas registradas: membro da organização A contra recursos da B; e membro comum contra ações de administrador.
+5. Imóveis salvos da organização: status, preço-alvo, responsável, notas com autor, parcelas de custo editadas. Filtro por responsável.
 6. `notify_changes`: preço caiu, chegou ao preço-alvo, mudou de modalidade, saiu da lista, voltou.
 7. Buscas salvas e `saved_search_run`.
 8. `daily_digest`: um e-mail por usuário por dia. Quedas em massa viram uma linha só. Link de descadastro em todo e-mail.
 9. Link compartilhável: criação, revogação, página `/s/{token}` em HTML com prévia.
 10. Admin atrás de `is_staff`.
 11. Eventos da métrica principal.
-12. SPA: entrar, salvos, buscas salvas, avisos, preferências de e-mail.
+12. SPA: entrar, escolha "sou comprador" ou "sou imobiliária", cadastro da imobiliária, membros e convites, troca de organização no menu, salvos, buscas salvas, avisos, preferências de e-mail.
 13. **(humana)** Registrar o domínio; configurar SPF, DKIM e DMARC.
 
 ### Critérios de aceite
 
-- O teste de isolamento cobre 100% das rotas de usuário.
+- O teste de isolamento cobre 100% das rotas de organização.
+- Um convidado aceita o convite, vê os imóveis salvos da imobiliária e não vê os da conta pessoal de quem convidou.
+- Um membro removido perde o acesso na hora; o que ele criou continua na organização.
 - Pedir código para e-mail inexistente responde igual a e-mail existente.
 - O link compartilhado abre sem login e mostra prévia no WhatsApp.
 - Um usuário de teste com 3 imóveis salvos recebe um único e-mail depois de uma mudança de preço.
-- **Beta fechado** com 10 a 20 convidados.
+- **Beta fechado** com 10 a 20 convidados, entre eles 3 imobiliárias.
 
 ---
 

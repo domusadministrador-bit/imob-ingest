@@ -12,7 +12,7 @@
 | 1 | Catálogo | Não iniciada |
 | 2 | Local e busca | Não iniciada |
 | 3 | Ficha | Não iniciada |
-| 4 | Conta, salvos, alertas, compartilhamento | Não iniciada |
+| 4 | Contas de pessoa e de imobiliária, salvos, alertas, compartilhamento | Não iniciada |
 | 5 | Relógio da Caixa | Não iniciada |
 | 6 | Endurecimento e beta aberto | Não iniciada |
 
@@ -63,6 +63,7 @@ Código da Etapa 0 pronto, no ramo `etapa-0`. Comandos no `Makefile` (resumo em 
 | --- | --- |
 | 10/11/2026 | Documentação do MVP e coletor mínimo criados. Primeira coleta real: pendente |
 | 11/11/2026 | Etapa 0, tarefas 2 a 9: Makefile, CI, configuração, migrações, API com huma, River, probe, página `/robo`, SPA e Docker Compose. `make ci` e `make smoke` passam; `docker compose up` conferido num clone limpo. O coletor passou a tratar HTML genérico, 403 e 429 como bloqueio |
+| 11/11/2026 | PRD, arquitetura e etapas atualizados: imobiliárias entram no MVP (Etapa 4). Não afeta as Etapas 0 a 3 |
 
 ## Decisões
 
@@ -70,13 +71,13 @@ Código da Etapa 0 pronto, no ramo `etapa-0`. Comandos no `Makefile` (resumo em 
 | --- | --- | --- |
 | 10/10/2026 | Só Caixa, todas as UFs | Lista pública única; profundidade em vez de amplitude |
 | 09/11/2026 | Go no backend, Vite no front | Preferência dos fundadores |
-| 09/11/2026 | Público: quem compra sozinho | Decisão dos fundadores |
+| 09/11/2026 | Primeira prospecção: quem compra sozinho e já usa um agregador | Decisão dos fundadores |
 | 10/11/2026 | A plataforma só informa. Não vende, não intermedeia | Decisão dos fundadores |
 | 10/11/2026 | MVP com quatro diferenciais: Raio-X do Endereço, Radar do Prédio, Relógio da Caixa, custo real e pontos de atenção | Não foram encontrados em concorrentes; saem de dados públicos; custo perto de zero |
 | 10/11/2026 | MVP sem IA e sem leitura de matrícula ou edital | Leitura por IA já existe em vários concorrentes; a matrícula não pode ser coletada em volume. Um botão mede o interesse |
 | 10/11/2026 | Localização com o cadastro de endereços do IBGE; Google só para a vista da rua | Gratuito e guardável; os termos do Google proíbem guardar coordenadas e exibi-las em outro mapa |
 | 10/11/2026 | Fatos de risco só de fonte oficial, com ano e link; sem dado de criminalidade nem classificação de favela | Risco de estigma e de erro; sites dos EUA retiraram dados parecidos |
-| 10/11/2026 | Conta individual, sem organizações | Só o que o MVP precisa |
+| 11/11/2026 | **Dois tipos de cliente no MVP: pessoa e imobiliária.** O tenant é a organização: todo cadastro cria uma organização pessoal; a imobiliária é uma organização de equipe, com convites e papéis. Substitui a decisão anterior de "conta individual, sem organizações" | Decisão dos fundadores |
 | 11/11/2026 | Migrações com golang-migrate: arquivos `.up.sql` e `.down.sql`, alvos `migrateup`/`migratedown` no Makefile e a imagem oficial no Compose. Sai o goose e o subcomando `app migrate` | Mais simples, sem código de migração próprio; mesmo padrão de outros projetos da equipe |
 | 11/11/2026 | sqlc num pacote só: `db/query` gera `db/sqlc`, com a interface `Querier`. O adaptador `postgres/` de cada módulo converte as linhas para o domínio | Menos configuração; a separação entre banco e domínio continua no adaptador |
 | 11/11/2026 | Tabelas do River como migração do golang-migrate, geradas por `river migrate-get` | Um único sistema de migração |

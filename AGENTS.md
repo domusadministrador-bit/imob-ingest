@@ -34,7 +34,7 @@ Se uma tarefa só puder ser feita violando uma destas regras, pare e avise o hum
 9. **"Sem mapeamento" não é "sem risco".** Onde a fonte não cobre, a ficha diz isso.
 10. **Toda informação exibida tem fonte e data.**
 11. **Sem IA no MVP.** Nenhuma chamada a modelo de linguagem, nenhum serviço pago por uso.
-12. **Dados de cada conta isolados**, com teste automático em toda rota.
+12. **Dois tipos de cliente, um modelo só.** Pessoa e imobiliária são organizações (`personal` e `agency`). Dados de cada organização isolados, com teste automático em toda rota.
 
 O vocabulário permitido e a lista de termos proibidos estão em `docs/05-ficha.md`, seção 6.
 
@@ -46,6 +46,8 @@ O vocabulário permitido e a lista de termos proibidos estão em `docs/05-ficha.
 | HTTP e contrato | `net/http` + huma v2 gerando OpenAPI 3.1 |
 | Banco | PostgreSQL com PostGIS, `pg_trgm` e `unaccent` |
 | Acesso a dados | pgx v5 + sqlc; migrações com golang-migrate (`NNNNNN_nome.up.sql` e `.down.sql` em `db/migration`, pelo Makefile e pelo serviço `migrate` do Compose) |
+| Mocks | mockery v3, configurado em `.mockery.yml`. Gerados por `make generate`, nunca escritos à mão |
+| Comandos | `Makefile` na raiz. Tudo que se roda no projeto tem um alvo |
 | Fila | River, no próprio Postgres |
 | Login | Código por e-mail + Google; sessões com `alexedwards/scs` |
 | Frontend | Vite + React + TypeScript; TanStack Router e Query; Tailwind + shadcn/ui |
@@ -97,7 +99,7 @@ A regra central: **as dependências apontam para dentro.** Regra de negócio nã
 ### Testes por camada
 
 - **Domínio:** testes unitários puros, sem banco e sem rede. É onde deve estar a maior parte dos testes.
-- **Casos de uso:** com dublês das portas.
+- **Casos de uso:** com mocks das portas, gerados pelo mockery.
 - **Adaptadores:** integração com Postgres real (`testcontainers-go`) ou servidor HTTP de teste.
 - **Teste de arquitetura:** um teste que falha se um arquivo de domínio ou de caso de uso importar `pgx`, `net/http`, `huma` ou `river`, ou se um módulo importar outro.
 
@@ -128,7 +130,7 @@ A regra central: **as dependências apontam para dentro.** Regra de negócio nã
 - o teste automatizado correspondente existe e passa;
 - `gofmt`, `go vet` e `tsc` passam;
 - as rotas novas aparecem no OpenAPI e o cliente TypeScript foi regenerado;
-- rotas de usuário novas entraram no teste de isolamento;
+- rotas de organização novas entraram no teste de isolamento;
 - o teste de arquitetura passa;
 - os textos de tela passam no teste de termos proibidos;
 - o que mudou no banco tem migração de ida e de volta.
