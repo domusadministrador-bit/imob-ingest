@@ -106,7 +106,7 @@ Um arquivo só é aceito se:
 
 Arquivo recusado nunca substitui o dado anterior.
 
-**Como detectar bloqueio:** HTTP 200 com HTML onde deveria vir CSV; redirecionamento; host `validate.perfdrive.com`; texto "Radware" ou "captcha". Não seguir redirecionamentos.
+**Como detectar bloqueio:** HTTP 200 com HTML onde deveria vir CSV, mesmo sem citar a proteção; HTTP 403 ou 429; redirecionamento; host `validate.perfdrive.com`; texto "Radware", "ShieldSquare" ou "captcha" em qualquer resposta. Não seguir redirecionamentos. Na dúvida, é bloqueio: perder um dia custa menos que insistir. Uma página de erro em HTML com HTTP 502 é falha comum, não bloqueio (seção 3.6).
 
 ### 3.6 Problemas conhecidos
 

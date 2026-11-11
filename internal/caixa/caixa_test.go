@@ -63,6 +63,13 @@ func TestLooksBlocked(t *testing.T) {
 		{"redirecionamento", 302, "https://validate.perfdrive.com/x", "", true},
 		{"página de desafio", 200, "", "<html>Radware Bot Manager Captcha</html>", true},
 		{"erro do servidor", 502, "", "Bad Gateway", false},
+		{"erro do servidor em HTML", 502, "", "<html><body>502 Bad Gateway</body></html>", false},
+		{"HTML genérico no lugar da lista", 200, "", "<html><body>Acesso negado</body></html>", true},
+		{"HTML com doctype e espaços", 200, "", "\r\n  <!DOCTYPE html><title>Aguarde</title>", true},
+		{"HTML depois de linha vazia", 200, "", "\n\n<HTML><body>x</body></HTML>", true},
+		{"proibido", 403, "", "Forbidden", true},
+		{"excesso de requisições", 429, "", "Too Many Requests", true},
+		{"não encontrado", 404, "", "Not Found", false},
 	}
 	for _, c := range cases {
 		if got := LooksBlocked(c.status, c.location, []byte(c.body)); got != c.want {
@@ -186,6 +193,45 @@ func TestRunStopsOnBlockAndStaysSuspended(t *testing.T) {
 		t.Error("a suspensão deveria ter expirado depois de 24 horas")
 	}
 	_ = dir
+}
+
+// Uma página HTML qualquer no lugar da lista é sinal de bloqueio (docs/04-dados-caixa.md,
+// seção 3.5), mesmo sem citar o serviço de proteção: a coleta inteira para, sem repetir.
+func TestRunStopsOnGenericHTMLWithoutRetry(t *testing.T) {
+	var requests int
+	collector, dir := newCollector(t, func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte("<!DOCTYPE html><html><body>Por favor, aguarde</body></html>"))
+	})
+
+	records, err := collector.Run(context.Background(), []string{"AC", "AL"})
+	if !errors.Is(err, ErrBlocked) {
+		t.Fatalf("erro = %v, esperado ErrBlocked", err)
+	}
+	if requests != 1 {
+		t.Errorf("requisições = %d; HTML no lugar da lista não pode ter nova tentativa nem seguir para a próxima UF", requests)
+	}
+	if len(records) != 1 || records[0].Status != StatusBlocked {
+		t.Errorf("registros = %+v", records)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "AC")); !os.IsNotExist(err) {
+		t.Error("nenhum arquivo pode ser gravado quando há bloqueio")
+	}
+}
+
+func TestRunStopsOnForbidden(t *testing.T) {
+	var requests int
+	collector, _ := newCollector(t, func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		http.Error(w, "Forbidden", http.StatusForbidden)
+	})
+	if _, err := collector.Run(context.Background(), []string{"AC", "AL"}); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("erro = %v, esperado ErrBlocked", err)
+	}
+	if requests != 1 {
+		t.Errorf("requisições = %d, esperado 1", requests)
+	}
 }
 
 func TestRunRetriesOnceThenRecordsFailure(t *testing.T) {

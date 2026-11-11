@@ -62,9 +62,16 @@ var (
 )
 
 // LooksBlocked aplica os sinais de bloqueio descritos na documentação: redirecionamento,
-// HTML onde deveria vir CSV, ou menção ao serviço de proteção.
+// recusa explícita (HTTP 403 ou 429), HTML onde deveria vir CSV, ou menção ao serviço de
+// proteção. Na dúvida, é bloqueio: perder um dia de coleta custa menos que insistir.
+//
+// HTML só conta como bloqueio com HTTP 200. Uma página de erro em HTML com 502 é falha
+// comum do servidor da Caixa e segue a regra de falha (docs/04-dados-caixa.md, seção 3.6).
 func LooksBlocked(status int, location string, body []byte) bool {
 	if status >= 300 && status < 400 {
+		return true
+	}
+	if status == 403 || status == 429 {
 		return true
 	}
 	if strings.Contains(strings.ToLower(location), "perfdrive") {
@@ -76,7 +83,13 @@ func LooksBlocked(status int, location string, body []byte) bool {
 			return true
 		}
 	}
-	return false
+	return status == 200 && looksLikeHTML(head)
+}
+
+// looksLikeHTML recebe o início do conteúdo já em minúsculas.
+func looksLikeHTML(lowerHead []byte) bool {
+	trimmed := bytes.TrimSpace(lowerHead)
+	return bytes.HasPrefix(trimmed, []byte("<")) || bytes.Contains(trimmed, []byte("<html"))
 }
 
 // Validate confere se o conteúdo é uma lista da Caixa e devolve a data de geração e o
@@ -84,9 +97,7 @@ func LooksBlocked(status int, location string, body []byte) bool {
 // marcadores usados aqui são ASCII, então não é preciso converter a codificação.
 func Validate(body []byte) (Meta, error) {
 	head := firstBytes(body, 4096)
-	trimmed := bytes.TrimSpace(head)
-	lower := bytes.ToLower(trimmed)
-	if bytes.HasPrefix(lower, []byte("<")) || bytes.Contains(lower, []byte("<html")) {
+	if looksLikeHTML(bytes.ToLower(head)) {
 		return Meta{}, fmt.Errorf("%w: conteúdo é HTML", ErrInvalid)
 	}
 	if !bytes.Contains(head, []byte("Lista de Im")) {
