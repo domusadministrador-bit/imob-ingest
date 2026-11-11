@@ -1,0 +1,18 @@
+# Arquivos baixados da Caixa. Não vão para o controle de versão, mas NÃO devem ser apagados:
+# faça backup desta pasta.
+/dados/
+
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Binários e saídas
+/bin/
+/coletor
+/app
+/web/node_modules/
+/web/dist/
+
+# Saídas de sessões do Claude (zips e rascunhos); ficam só no disco
+/Claude outputs/

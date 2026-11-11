@@ -1,0 +1,287 @@
+# Arquitetura do MVP
+
+10/11/2026 · acompanha o [PRD](02-prd.md)
+
+## 1. Visão geral
+
+```
+  Navegador ── HTTPS ──▶ Caddy (TLS)
+                           │
+                           ▼
+                  app api (Go)
+                   /api/v1/*    JSON (OpenAPI 3.1)
+                   /s/{token}   HTML público com prévia
+                   /*           SPA Vite embutida
+                           │
+                           ▼
+            PostgreSQL + PostGIS + pg_trgm + unaccent
+              dados, fila de tarefas (River), sessões
+                 │                         │
+                 ▼                         ▼
+        app worker (Go)            geocoder (Python, lote)
+         coleta, comparação,        lê e grava a tabela
+         regras, estatísticas,      geocode_jobs
+         e-mails
+                 │
+                 ▼
+     Caixa (lista por UF) · provedor de e-mail
+```
+
+Princípios:
+
+- **Um binário Go, dois modos:** `app api` e `app worker`. Mesmo código, mesmo banco.
+- **O Postgres é a única peça com estado.** Fila, sessões e cache ficam nele. Sem Redis.
+- **Serviços conversam por tabela, não por HTTP.** O geocodificador em Python só lê e grava `geocode_jobs`.
+- **O site funciona com a Caixa fora do ar.** Tudo que é lento ou externo roda no worker.
+- **Sem IA e sem serviço pago por uso** no MVP.
+
+## 2. Stack
+
+| Item | Escolha | Motivo |
+| --- | --- | --- |
+| Backend | Go (estável atual) | Preferência dos fundadores; binário único |
+| HTTP | `net/http` com os padrões de rota do Go 1.22+ | Sem dependência |
+| Contrato de API | huma v2 → OpenAPI 3.1 → `openapi-typescript` + `openapi-fetch` | Os tipos do Go viram os tipos do front |
+| Banco | PostgreSQL + PostGIS + `pg_trgm` + `unaccent` | Busca, mapa, cruzamento espacial e fila no mesmo lugar |
+| Acesso a dados | pgx v5 + sqlc; migrações com goose | SQL explícito |
+| Fila | River, versão aberta | Tarefas periódicas, retentativas e tarefas únicas |
+| Login | Código de 6 dígitos por e-mail + Google (`x/oauth2` + `coreos/go-oidc`); sessões `alexedwards/scs` no Postgres | Poucas peças; dados no próprio banco |
+| Front | Vite + React + TypeScript; TanStack Router e TanStack Query | Preferência dos fundadores; filtros tipados na URL |
+| Interface | Tailwind + shadcn/ui | |
+| Mapa | MapLibre GL JS, fonte GeoJSON com agrupamento nativo | 24 mil pontos cabem num arquivo de 1 a 2 MB comprimido (estimativa) |
+| Mapa base | OpenFreeMap; a URL do estilo é configuração | Gratuito. Não tem garantia de disponibilidade: se falhar, trocar por Protomaps |
+| Localização | `geocodebr` (Ipea, sobre o cadastro de endereços do Censo 2022), em contêiner Python de lote | Gratuito, resultado pode ser guardado, devolve precisão, setor censitário e contagem de endereços |
+| Vista da rua | Google Maps Embed (panorama) e Street View Metadata (data da imagem) | Gratuitos e sem limite, segundo a tabela de preços do Google de 10/2026. Exigem chave |
+| E-mail | Interface `mail.Sender`; Resend no início | O plano gratuito limita a 100 e-mails por dia; ao passar disso, trocar por Amazon SES |
+| Proxy | Caddy | HTTPS automático |
+| Observabilidade | `slog` em JSON, `/healthz`, `/readyz`, Sentry | |
+| Infra | Docker Compose numa VPS | |
+
+**Versões:** confirme a versão estável de cada dependência ao instalar e registre em `docs/01-estado.md`. Não fixe versões de memória.
+
+**Não usar:** geocodificação do Google (os termos limitam o cache de coordenadas e proíbem exibir em mapa de terceiros); runners do GitHub como coletor; proxies.
+
+### Plano B da localização
+
+O `geocodebr` em Python é uma versão inicial (0.2.0, de 01/10/2026). Se ele falhar ou travar:
+
+1. usar a versão em R do mesmo pacote, no mesmo desenho de contêiner em lote;
+2. consultar direto os arquivos do cadastro de endereços com DuckDB;
+3. em último caso, centro do município, com precisão `city`.
+
+O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
+
+## 3. Estrutura do repositório
+
+```
+/cmd/coletor/main.go          coletor mínimo da Etapa 0: baixa e guarda os arquivos brutos (já existe)
+/cmd/app/main.go              subcomandos: api | worker | migrate | probe | seed
+/internal/caixa/              download, validação e parser da lista (já existe em parte)
+/internal/platform/           config, db, log, httpx, mail, queue
+/internal/catalog/            comparação entre dias, histórico, eventos
+/internal/geo/                normalização de endereço, tarefas de localização, precisão
+/internal/search/             filtros, busca tolerante
+/internal/layers/             camadas oficiais de risco: carga e cruzamento
+/internal/building/           Radar do Prédio
+/internal/clock/              Relógio da Caixa: sobrevivência, preço de saída, ondas
+/internal/sheet/              ficha: regras, custo total, resumo
+/internal/auth/               código por e-mail, Google, sessões
+/internal/saved/              imóveis salvos, preço-alvo, notas
+/internal/alerts/             buscas salvas, e-mail diário
+/internal/share/              links públicos e HTML com prévia
+/internal/admin/
+/db/migrations/               goose
+/db/queries/                  sqlc
+/rules/                       regras e textos em YAML, versionados
+/web/                         SPA Vite
+/workers-py/geocode/          contêiner Python
+/deploy/                      compose.yaml, Caddyfile, backup
+/dados/bruto/                 arquivos baixados pelo coletor (fora do controle de versão)
+/docs/
+```
+
+Regra de dependência: `platform` não importa módulo de domínio. Módulos de domínio não importam uns aos outros; quando um precisa do outro, depende de uma interface pequena declarada em quem consome.
+
+### Como front e back conversam
+
+- **Local:** `docker compose up` sobe banco, api, worker, geocoder e Mailpit. O `vite dev` roda na porta 5173 com proxy de `/api` para a api. Mesma origem, sem CORS.
+- **Produção:** o binário serve `/api/v1/*`, a página pública `/s/{token}` em `html/template` (o WhatsApp lê a prévia sem executar JavaScript) e a SPA embutida com `embed`.
+
+## 4. Nomes
+
+Código, tabelas e rotas em inglês. Interface e documentação em português.
+
+| Português | No código |
+| --- | --- |
+| Imóvel | `listing` |
+| Coleta | `collection_run` |
+| Evento | `listing_event` |
+| Modalidade | `sale_mode`: `direct_online`, `online`, `sfi_auction`, `open_bid`, `other` |
+| Camada oficial | `layer` |
+| Prédio (endereço agrupado) | `building` |
+| Grupo de imóveis parecidos | `cohort` |
+| Onda de corte | `price_wave` |
+| Ponto de atenção | `finding` |
+| Ficha | `sheet` |
+| Imóvel salvo | `saved_listing` |
+| Busca salva | `saved_search` |
+| Link compartilhável | `share_link` |
+
+## 5. Modelo de dados
+
+Só as colunas que definem o desenho.
+
+### 5.1 Catálogo
+
+**`collection_runs`** — `id`, `uf`, `started_at`, `finished_at`, `status` (`ok`, `unchanged`, `failed`, `blocked`), `http_status`, `bytes`, `file_sha256`, `list_generated_on`, `rows`, `error`, `is_initial_load`.
+
+**`source_files`** — `sha256`, `uf`, `list_generated_on`, `path`, `bytes`. O arquivo bruto de cada coleta aceita. **Nunca apagar:** é a matéria-prima do Relógio.
+
+**`listings`**
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | uuid | ID público |
+| `caixa_id` | text, único | Número do imóvel, tirado do link |
+| `uf`, `city`, `district`, `address` | text | Como vêm na lista |
+| `city_ibge` | int | Código do município |
+| `search_text` | text gerado | Texto sem acento e em minúsculas, com índice GIN de trigramas |
+| `price_cents`, `appraisal_cents` | bigint | Valor mínimo de venda e avaliação |
+| `discount_pct` | numeric(5,2) | |
+| `accepts_financing` | bool | |
+| `description` | text | |
+| `property_type` | text | `house`, `apartment`, `land`, `commercial`, `other` |
+| `area_total_m2`, `area_private_m2`, `area_land_m2` | numeric | Nulo quando zero ou ausente |
+| `bedrooms`, `parking_spots` | int | |
+| `sale_mode` | text | |
+| `source_url` | text | |
+| `first_seen_on`, `last_seen_on` | date | Datas de geração da lista |
+| `from_initial_load` | bool | Já estava na lista na primeira coleta da UF |
+| `status` | text | `active`, `missing`, `removed` |
+| `removed_on` | date | |
+| `geom` | geometry(Point, 4326) | |
+| `geo_precision` | text | `number`, `number_approx`, `street`, `district`, `city`, `none` |
+| `geo_radius_m` | int | |
+| `geo_matched_address` | text | Endereço encontrado no cadastro |
+| `geo_found` | bool | Falso quando o cadastro não confirma nem a rua |
+| `census_sector` | text | Código do setor censitário |
+| `address_count` | int | Endereços no mesmo número, segundo o cadastro |
+| `building_key` | text | Chave do endereço agrupado; nulo quando não há número |
+| `hidden` | bool | |
+
+**`listing_history`** — `listing_id`, `list_generated_on`, `price_cents`, `discount_pct`, `sale_mode`. Uma linha por mudança e na primeira aparição.
+
+**`listing_events`** — `listing_id`, `kind` (`new`, `price_down`, `price_up`, `mode_changed`, `missing`, `removed`, `returned`), `detail` (jsonb), `list_generated_on`, `from_initial_load`.
+
+**`geocode_jobs`** — `listing_id`, `input` (jsonb), `status`, `result` (jsonb), `attempts`.
+
+### 5.2 Raio-X e Radar
+
+**`layers`** — `id`, `code` (`sgb_risk`, `rs_flood_2024`), `name`, `source_name`, `source_url`, `license`, `loaded_on`.
+
+**`layer_areas`** — `layer_id`, `geom` (multipolígono), `kind` (por exemplo `landslide`, `flood`), `degree` (`high`, `very_high`), `mapped_year`, `city_ibge`, `ref_url`, `attrs` (jsonb).
+
+**`layer_coverage`** — `layer_id`, `city_ibge`. Quais municípios têm mapeamento. Sem linha aqui, a ficha diz "sem mapeamento".
+
+**`listing_layers`** — `listing_id`, `layer_area_id`, `relation` (`inside`, `near`), `distance_m`.
+
+**`buildings`** — `building_key`, `city_ibge`, `street`, `number`, `address_count`, `active_listings`, `ever_listings`, `returned_listings`, `computed_on`.
+
+### 5.3 Relógio
+
+**`cohort_stats`** — `cohort_key`, `uf`, `city_ibge` (nulo quando o grupo é a UF), `property_type`, `sale_mode`, `window_start`, `window_end`, `n_listings`, `n_exits`, `median_days_to_exit`, `days_ci_low`, `days_ci_high`, `exit_discount_p25`, `exit_discount_p50`, `exit_discount_p75`, `wait_risk` (jsonb por faixa de desconto), `enough_data` (bool), `computed_on`.
+
+**`price_waves`** — `uf`, `list_generated_on`, `drops`, `median_drop_pct`.
+
+### 5.4 Ficha
+
+**`area_stats`** — `uf`, `city_ibge`, `district`, `property_type`, `n`, `median_price_m2`, `p25`, `p75`, `computed_on`.
+
+**`sheets`** — `listing_id`, `version`, `rules_version`, `summary`, `computed_at`, `is_current`.
+
+**`findings`** — `sheet_id`, `axis`, `rule_id`, `level`, `params` (jsonb), `source` (jsonb: nome, data, link), `todo_id`, `order`.
+
+### 5.5 Conta (todas as tabelas de usuário têm `user_id`)
+
+**`users`** — `id`, `email` (único), `name`, `google_sub`, `is_staff`.
+
+**`login_codes`** — `email`, `code_hash`, `expires_at`, `used_at`, `attempts`. Validade de 15 minutos, uso único.
+
+**`sessions`** — tabela do `scs`.
+
+**`saved_listings`** — `user_id`, `listing_id`, `status` (`watching`, `analyzing`, `bid_sent`, `bought`, `discarded`), `target_price_cents`, `cost_overrides` (jsonb), `notes`.
+
+**`saved_searches`** — `user_id`, `name`, `filters` (jsonb), `alert_enabled`, `last_run_at`.
+
+**`notifications`** — `user_id`, `kind`, `listing_id`, `payload`, `created_at`, `read_at`, `emailed_at`.
+
+**`share_links`** — `user_id`, `token` (aleatório, 128 bits ou mais), `listing_id`, `revoked_at`, `views`.
+
+**`intents`** — `user_id` (opcional), `kind` (`pro_plan`, `read_registry`), `listing_id`, `created_at`.
+
+**`events`** — `user_id`, `name`, `props`, `created_at`. Sem IP. Retenção de 12 meses.
+
+**`probe_requests`** — registro do teste de viabilidade.
+
+### 5.6 Isolamento
+
+- Toda consulta a tabela de usuário recebe o `user_id` por um tipo `UserScope` obrigatório na assinatura da função.
+- Um teste percorre todas as rotas registradas com o usuário A tentando acessar recursos do usuário B e exige 404. Rota nova fora do teste quebra a integração contínua.
+
+## 6. API (rascunho)
+
+Prefixo `/api/v1`. O contrato real é o OpenAPI gerado.
+
+| Grupo | Rotas |
+| --- | --- |
+| Catálogo | `GET /listings` · `GET /listings/map` · `GET /listings/{id}` · `GET /listings/{id}/history` · `GET /listings/{id}/sheet` |
+| Busca | `GET /places?q=` |
+| Relógio | `GET /listings/{id}/clock` · `GET /price-waves?uf=` |
+| Conta | `POST /auth/code/request` · `POST /auth/code/verify` · `GET /auth/google/start` · `GET /auth/google/callback` · `POST /auth/logout` · `GET /me` |
+| Salvos | `GET/POST /saved` · `PATCH/DELETE /saved/{id}` |
+| Alertas | `GET/POST /saved-searches` · `PATCH/DELETE /saved-searches/{id}` · `GET /notifications` · `POST /notifications/read` |
+| Compartilhar | `POST /listings/{id}/share-links` · `DELETE /share-links/{id}` |
+| Medição | `POST /intent` |
+| Admin | `GET /admin/collection` · `POST /admin/collection/{uf}/retry` · `GET /admin/geo-quality` · `PATCH /admin/listings/{id}` |
+
+Fora da API: `GET /s/{token}`, `GET /healthz`, `GET /readyz`, `GET /robo`.
+
+Regras:
+
+- Leitura do catálogo e da ficha não exige login. Limite de requisições por IP.
+- Escrita exige sessão. Verificação de `Origin`; cookie `SameSite=Lax`, `HttpOnly`, `Secure`.
+- `POST /auth/code/request` responde igual para e-mail existente e inexistente.
+- O ID de sessão é renovado no login.
+- Dinheiro em centavos inteiros. Erros no formato RFC 9457.
+
+## 7. Tarefas do worker
+
+| Tarefa | Quando | O que faz |
+| --- | --- | --- |
+| `collect_uf` | Diária, 27 em sequência com intervalo | Baixa, valida, guarda o arquivo, enfileira `diff_uf` |
+| `diff_uf` | Após coleta com arquivo novo | Compara com o estado atual; grava histórico e eventos |
+| `geocode_enqueue` | Após `diff_uf` | Cria tarefas para imóveis novos ou com endereço alterado |
+| `geocode_apply` | Periódica | Aplica os resultados em `listings` |
+| `layers_cross` | Após `geocode_apply` | Cruza os pontos com as camadas oficiais |
+| `buildings_build` | Diária | Recalcula o Radar do Prédio |
+| `area_stats` | Diária | Estatísticas de preço por m² |
+| `clock_build` | Diária | Sobrevivência, preço de saída, risco de esperar, ondas |
+| `sheet_build` | Após qualquer um dos anteriores ou mudança de regras | Recalcula a ficha |
+| `map_snapshot` | Após as coletas | Gera o GeoJSON do mapa |
+| `notify_changes` | Após `diff_uf` | Avisos para imóveis salvos, incluindo preço-alvo atingido |
+| `saved_search_run` | Diária | Avisos de imóveis novos por busca salva |
+| `daily_digest` | Diária, de manhã | Um e-mail por usuário |
+| `backup` | Diária | `pg_dump` e arquivos brutos para armazenamento externo |
+| `restore_check` | Semanal | Restaura o último backup num banco temporário |
+
+Todas as tarefas que tocam a Caixa passam por um **disjuntor**: ao detectar bloqueio, ele abre por 24 horas, nenhuma coleta roda e o admin mostra o alerta.
+
+## 8. Implantação
+
+- **Local:** `docker compose up`. Serviços: `db`, `api`, `worker`, `geocoder`, `mailpit`.
+- **Produção:** o mesmo Compose, mais `caddy`. Uma VPS.
+- **Servidor:** só é escolhido depois do teste de viabilidade, porque há relato de IP de datacenter bloqueado pela Caixa. Candidatos com IP brasileiro: Magalu Cloud, Hostinger Brasil, Locaweb. Preços não verificados.
+- **Dimensão inicial:** 2 a 4 vCPU, 4 a 8 GB de RAM. O geocodificador precisa de 2 a 4 GB só durante o lote (estimativa).
+- **Custo mensal estimado:** R$ 150 a 250.
+- **Segredos:** variáveis de ambiente no servidor, fora do repositório. `.env.example` completo e comentado.
+- **E-mail:** SPF, DKIM e DMARC configurados antes do primeiro envio a usuário.
