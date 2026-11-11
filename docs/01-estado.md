@@ -55,7 +55,7 @@ Código da Etapa 0 pronto, no ramo `etapa-0`. Comandos no `Makefile` (resumo em 
 
    Agendar a primeira linha uma vez por dia, de madrugada, por 7 dias, e colar o relatório aqui com a decisão sobre o servidor. O probe sai com código 2 diante de bloqueio e se recusa a rodar por 24 horas. Não force.
 
-3. Com os critérios de aceite da Etapa 0 fechados (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor), começar a Etapa 1.
+3. **Etapa 1 adiantada** enquanto H1 e H2 correm (exceção registrada em Decisões): plano em aprovação. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor).
 
 ## Registro
 
@@ -84,6 +84,7 @@ Código da Etapa 0 pronto, no ramo `etapa-0`. Comandos no `Makefile` (resumo em 
 | 11/11/2026 | HTML no lugar da lista com HTTP 200, HTTP 403 e HTTP 429 contam como bloqueio | Na dúvida, parar: perder um dia custa menos que insistir |
 | 11/11/2026 | Probe: uma passada por dia, sem nova tentativa; dia no horário de Brasília; taxa = pares válidos ÷ (dias × 27), com UF não sondada contando como inválida; IP de origem informado em `PROBE_SOURCE_IP` | Mede o pior caso e impede que um bloqueio no meio da passada melhore o resultado |
 | 11/11/2026 | TypeScript 5.9.3 no front, e não o 7 | O openapi-typescript só aceita TypeScript 5 |
+| 11/11/2026 | **Exceção à ordem das etapas:** a Etapa 1 começa antes de a Etapa 0 passar nos critérios de aceite. A coleta pelo worker só vai para o servidor depois da decisão do teste de 7 dias | A coleta (H1) e o teste (H2) levam dias e o código da Etapa 1 não depende do resultado deles. Decisão da equipe |
 
 ## A verificar
 
