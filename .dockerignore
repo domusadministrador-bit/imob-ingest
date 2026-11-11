@@ -1,0 +1,11 @@
+# Nunca entram na imagem: os arquivos da Caixa (não podem ser apagados nem copiados à toa)
+# e os segredos locais.
+dados/
+.env
+.env.*
+
+.git/
+bin/
+web/node_modules/
+internal/platform/webui/dist/
+Claude outputs/

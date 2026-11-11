@@ -103,8 +103,11 @@ web-build: web/node_modules
 build: web-build
 	go build -tags embedspa -o bin/app ./cmd/app
 
+smoke:
+	deploy/smoke.sh
+
 ci: fmt-check vet generate-check test web-check web-build
 
 .PHONY: postgres up down logs migrateup migrateup1 migratedown migratedown1 new_migration \
 	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor \
-	web-dev web-check web-build build ci
+	web-dev web-check web-build build smoke ci

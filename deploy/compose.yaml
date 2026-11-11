@@ -6,6 +6,18 @@
 
 name: imob
 
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  image: imob-app
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-database-url: &database-url postgres://imob:${DB_PASSWORD:-imob}@db:5432/imob?sslmode=disable
+
 services:
   db:
     image: postgis/postgis:18-3.7
@@ -30,13 +42,59 @@ services:
     image: migrate/migrate:v4.20.1
     volumes:
       - ../db/migration:/migrations:ro
-    command:
-      - -path=/migrations
-      - -database=postgres://imob:${DB_PASSWORD:-imob}@db:5432/imob?sslmode=disable
-      - up
+    command: ["-path=/migrations", "-database=postgres://imob:${DB_PASSWORD:-imob}@db:5432/imob?sslmode=disable", "up"]
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["api"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: *database-url
+      BOT_CONTACT: ${BOT_CONTACT:-}
+      BOT_INFO_URL: ${BOT_INFO_URL:-}
+    ports:
+      - "127.0.0.1:${HOST_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: *database-url
+      BOT_CONTACT: ${BOT_CONTACT:-}
+      WORKER_HEARTBEAT_EVERY: ${WORKER_HEARTBEAT_EVERY:-5m}
+
+  # Caixa de e-mail de teste: http://localhost:8025. Ninguém envia e-mail antes da Etapa 1.
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HOST_MAILPIT_PORT:-8025}:8025"
+
+  # Teste de viabilidade, só no servidor candidato (tarefa humana H2):
+  #   docker compose --profile probe run --rm probe
+  probe:
+    <<: *app
+    profiles: ["probe"]
+    restart: "no"
+    command: ["probe", "run"]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: *database-url
+      BOT_CONTACT: ${BOT_CONTACT:-}
+      BOT_INFO_URL: ${BOT_INFO_URL:-}
+      PROBE_SOURCE_IP: ${PROBE_SOURCE_IP:-}
 
 volumes:
   db-data:
