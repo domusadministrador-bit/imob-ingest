@@ -144,9 +144,22 @@ A regra central: **as dependências apontam para dentro.** Regra de negócio nã
 ## 7. Comandos
 
 ```
-go test ./...                                  roda os testes
-go run ./cmd/coletor -contato SEU_EMAIL        baixa a lista das 27 UFs para dados/bruto/
-go run ./cmd/coletor -contato SEU_EMAIL -ufs RJ,GO,SP
+docker compose up                    sobe tudo: db, migrate, api, worker, mailpit
+make ci                              o que a integração contínua roda
+make test                            testes Go (os de integração precisam de Docker)
+make test-short                      só os testes unitários
+make generate                        sqlc, mocks, OpenAPI e cliente TypeScript
+make postgres                        sobe só o banco, em localhost:54320
+make migrateup | migratedown1        aplica | desfaz migrações (golang-migrate, DB_URL)
+make new_migration name=descricao    cria db/migration/NNNNNN_descricao.up.sql e .down.sql
+make server                          roda a API fora do Docker
+make web-dev                         SPA em http://localhost:5173, com proxy para a API
+make build                           bin/app com a SPA embutida
+make smoke                           sobe o Compose e confere as rotas
+make coletor                         compila bin/coletor
+BOT_CONTACT=SEU_EMAIL bin/coletor    baixa a lista das 27 UFs para dados/bruto/ (-ufs RJ,GO,SP)
 ```
+
+Nenhum alvo faz requisição à Caixa. Rodar o coletor e o probe contra o site real são tarefas humanas.
 
 O coletor sai com código 2 quando detecta bloqueio e fica suspenso por 24 horas. Não remova o arquivo de suspensão para forçar uma nova tentativa.

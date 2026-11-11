@@ -12,12 +12,22 @@ Veja [`docs/01-estado.md`](docs/01-estado.md).
 
 ## Começar
 
+Precisa de Go, Docker e Node.
+
 ```
-go test ./...
-go run ./cmd/coletor -contato SEU_EMAIL
+docker compose up        sobe banco, migrações, API, worker e Mailpit
+                         a interface e a API ficam em http://localhost:8080
+make ci                  testes, formatação e build do front
 ```
 
+Os demais comandos estão no `Makefile` e resumidos em [`AGENTS.md`](AGENTS.md), seção 7.
+
 O coletor baixa a lista das 27 UFs para `dados/bruto/`. Ele deve rodar uma vez por dia desde já: o histórico de preços só existe se a lista for guardada todos os dias.
+
+```
+make coletor
+BOT_CONTACT=SEU_EMAIL bin/coletor
+```
 
 ## Documentos
 

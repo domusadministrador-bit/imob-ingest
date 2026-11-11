@@ -21,7 +21,7 @@ Conferido em 09/11/2026 em três projetos públicos que coletam a lista (`tarlis
 | Regra | Valor |
 | --- | --- |
 | Origem | Um único IP fixo |
-| User-agent | `ImobBot/0.1 (+https://DOMINIO/robo; contato@DOMINIO)`. A página `/robo` explica quem somos e como pedir para parar |
+| User-agent | `ImobBot/0.1 (+https://DOMINIO/robo; coleta diaria da lista publica; contato: CONTATO)`. Enquanto não há domínio, sem o `+URL`. Montado por `internal/botinfo`, o mesmo para coletor e probe. A página `/robo` explica quem somos e como pedir para parar |
 | Frequência | 27 downloads por dia, em sequência, 10 segundos entre UFs, de madrugada |
 | Novas tentativas | No máximo 2 por UF por dia |
 | Diante de bloqueio | Parar, registrar, alertar. Não mudar cabeçalhos, não trocar de IP, não tentar de novo no mesmo dia |
@@ -140,12 +140,16 @@ Reprocessar o mesmo arquivo duas vezes não pode criar eventos duplicados.
 
 ## 5. Teste de viabilidade de 7 dias
 
-Subcomando `app probe`, rodando no servidor candidato. Grava em `probe_requests`: horário, UF, URL, IP de origem, status HTTP, bytes, tipo de conteúdo, se detectou bloqueio, latência.
+Subcomando `app probe run`, rodando no servidor candidato (`docker compose --profile probe run --rm probe`). Grava em `probe_requests`: horário, UF, URL, IP de origem, status HTTP, bytes, tipo de conteúdo, se detectou bloqueio, se veio uma lista válida, latência e o erro. O probe não guarda o arquivo baixado.
 
-- **Volume:** as 27 UFs, uma vez por dia, 10 segundos entre elas.
-- **Sucesso:** pelo menos 95% dos pares dia × UF válidos.
+- **Volume:** as 27 UFs, uma vez por dia, 10 segundos entre elas, **sem nova tentativa**. UF já sondada no dia é pulada.
+- **Bloqueio:** a passada para na hora e o probe se recusa a rodar por 24 horas, contadas do último bloqueio registrado.
+- **Tentativa válida:** HTTP 200, sem sinal de bloqueio e aceita pela validação da seção 3.5.
+- **Dia:** contado no horário de Brasília.
+- **Sucesso:** pelo menos 95% dos pares dia × UF válidos. O denominador é dias do teste × 27: UF não sondada conta como inválida.
+- **IP de origem:** informado pelo operador em `PROBE_SOURCE_IP`. O probe não consulta serviço externo para descobrir o IP.
 - **Se falhar nos dias 1 e 2:** repetir uma vez num servidor com IP brasileiro. Esse é o segundo e último braço.
-- **Saída:** relatório em Markdown com a tabela por dia e por UF e a decisão.
+- **Saída:** `app probe report` imprime o relatório em Markdown com a tabela por dia e por UF. O relatório descreve; a decisão é da equipe e fica em `01-estado.md`.
 
 Enquanto o servidor não é escolhido, o coletor mínimo (`cmd/coletor`) roda de um computador da equipe para não perder histórico.
 
