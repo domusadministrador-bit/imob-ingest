@@ -1,4 +1,4 @@
-package db_test
+package migration_test
 
 import (
 	"context"
@@ -6,52 +6,30 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"imob/db/migrations"
-	"imob/internal/platform/db"
 	"imob/internal/platform/db/dbtest"
-	applog "imob/internal/platform/log"
 )
 
 var initTables = []string{"collection_runs", "source_files", "probe_requests"}
 
-// Ida, volta e ida de novo da migração inicial, num banco vazio.
+// Ida, volta e ida de novo de todas as migrações, num banco vazio.
 func TestMigrationsUpDownUp(t *testing.T) {
-	ctx := context.Background()
 	pool := dbtest.NewEmpty(t)
-	migrator, err := db.NewMigrator(pool, migrations.FS, applog.Discard())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer migrator.Close()
+	m := dbtest.Migrator(t, pool)
 
-	if n, err := migrator.Up(ctx); err != nil || n == 0 {
-		t.Fatalf("up: %d migrações, erro %v", n, err)
+	if err := m.Up(); err != nil {
+		t.Fatalf("up: %v", err)
 	}
 	assertInitSchema(t, pool, true)
 
-	status, err := migrator.Status(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, s := range status {
-		if !s.Applied {
-			t.Errorf("migração %d (%s) não aplicada", s.Version, s.Name)
-		}
-	}
-
-	if err := migrator.Reset(ctx); err != nil {
+	if err := m.Down(); err != nil {
 		t.Fatalf("down: %v", err)
 	}
 	assertInitSchema(t, pool, false)
 
-	if _, err := migrator.Up(ctx); err != nil {
+	if err := m.Up(); err != nil {
 		t.Fatalf("up depois do down: %v", err)
 	}
 	assertInitSchema(t, pool, true)
-
-	if n, err := migrator.Up(ctx); err != nil || n != 0 {
-		t.Errorf("segundo up: %d migrações, erro %v; esperado nada a fazer", n, err)
-	}
 }
 
 func TestExtensionsAndUnaccent(t *testing.T) {

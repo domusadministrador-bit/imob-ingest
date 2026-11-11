@@ -43,7 +43,7 @@ Princípios:
 | HTTP | `net/http` com os padrões de rota do Go 1.22+ | Sem dependência |
 | Contrato de API | huma v2 → OpenAPI 3.1 → `openapi-typescript` + `openapi-fetch` | Os tipos do Go viram os tipos do front |
 | Banco | PostgreSQL + PostGIS + `pg_trgm` + `unaccent` | Busca, mapa, cruzamento espacial e fila no mesmo lugar |
-| Acesso a dados | pgx v5 + sqlc; migrações com goose | SQL explícito |
+| Acesso a dados | pgx v5 + sqlc; migrações com golang-migrate | SQL explícito; migração é arquivo SQL de ida e de volta, sem código próprio |
 | Fila | River, versão aberta | Tarefas periódicas, retentativas e tarefas únicas |
 | Login | Código de 6 dígitos por e-mail + Google (`x/oauth2` + `coreos/go-oidc`); sessões `alexedwards/scs` no Postgres | Poucas peças; dados no próprio banco |
 | Front | Vite + React + TypeScript; TanStack Router e TanStack Query | Preferência dos fundadores; filtros tipados na URL |
@@ -75,7 +75,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 
 ```
 /cmd/coletor/main.go          coletor mínimo da Etapa 0: baixa e guarda os arquivos brutos (já existe)
-/cmd/app/main.go              subcomandos: api | worker | migrate | probe | seed
+/cmd/app/main.go              subcomandos: api | worker | probe | seed | openapi
 /internal/caixa/              download, validação e parser da lista (já existe em parte)
 /internal/platform/           config, db, log, httpx, mail, queue
 /internal/catalog/            comparação entre dias, histórico, eventos
@@ -90,7 +90,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 /internal/alerts/             buscas salvas, e-mail diário
 /internal/share/              links públicos e HTML com prévia
 /internal/admin/
-/db/migrations/               goose
+/db/migration/                golang-migrate: NNNNNN_nome.up.sql e .down.sql
 /db/queries/                  sqlc
 /rules/                       regras e textos em YAML, versionados
 /web/                         SPA Vite

@@ -1,8 +1,6 @@
 -- Fundação do banco: extensões, a função de texto sem acento e as tabelas da coleta e
 -- do teste de viabilidade (docs/03-arquitetura.md, seção 5.1; docs/04-dados-caixa.md, seção 5).
 
--- +goose Up
-
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
@@ -61,12 +59,3 @@ CREATE TABLE probe_requests (
 );
 CREATE INDEX probe_requests_requested_at_idx ON probe_requests (requested_at);
 CREATE INDEX probe_requests_blocked_idx ON probe_requests (requested_at DESC) WHERE blocked;
-
--- +goose Down
-
-DROP TABLE probe_requests;
-DROP TABLE source_files;
-DROP TABLE collection_runs;
-DROP FUNCTION immutable_unaccent(text);
--- As extensões ficam. postgis é criada pela própria imagem do banco e tem dependentes;
--- as outras duas são inofensivas e voltam sem erro graças ao IF NOT EXISTS.

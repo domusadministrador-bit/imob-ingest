@@ -42,10 +42,10 @@ O vocabulário permitido e a lista de termos proibidos estão em `docs/05-ficha.
 
 | Camada | Escolha |
 | --- | --- |
-| Backend | Go, monólito modular, um binário com os subcomandos `api`, `worker`, `migrate`, `probe`, `seed` |
+| Backend | Go, monólito modular, um binário com os subcomandos `api`, `worker`, `probe`, `seed` |
 | HTTP e contrato | `net/http` + huma v2 gerando OpenAPI 3.1 |
 | Banco | PostgreSQL com PostGIS, `pg_trgm` e `unaccent` |
-| Acesso a dados | pgx v5 + sqlc; migrações com goose |
+| Acesso a dados | pgx v5 + sqlc; migrações com golang-migrate (`NNNNNN_nome.up.sql` e `.down.sql` em `db/migration`, pelo Makefile e pelo serviço `migrate` do Compose) |
 | Fila | River, no próprio Postgres |
 | Login | Código por e-mail + Google; sessões com `alexedwards/scs` |
 | Frontend | Vite + React + TypeScript; TanStack Router e Query; Tailwind + shadcn/ui |

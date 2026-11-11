@@ -34,7 +34,7 @@ Total estimado: 10 a 13 semanas para 1 a 2 pessoas com agentes de código.
 1. **(humana)** Rodar `go run ./cmd/coletor -contato SEU_EMAIL` uma vez, conferir os 27 arquivos e agendar a execução diária num computador da equipe (cron ou equivalente). Registrar em `01-estado.md` a data da primeira coleta.
 2. Repositório git com `.gitignore` (já existe) e integração contínua: `gofmt`, `go vet`, `go test`.
 3. `deploy/compose.yaml` com `db` (Postgres + PostGIS), `api`, `worker` e `mailpit`. `.env.example` completo.
-4. `cmd/app` com os subcomandos `api`, `worker`, `migrate`, `probe`. Configuração por ambiente, `slog` em JSON, `/healthz` e `/readyz`.
+4. `cmd/app` com os subcomandos `api`, `worker`, `probe`. Migrações pelo golang-migrate (Makefile e serviço `migrate` do Compose). Configuração por ambiente, `slog` em JSON, `/healthz` e `/readyz`.
 5. Primeira migração: extensões `postgis`, `pg_trgm`, `unaccent`; função imutável que embrulha `unaccent`; tabelas `collection_runs`, `source_files`, `probe_requests`.
 6. River configurado com uma tarefa de exemplo.
 7. SPA Vite mínima: uma rota, cliente gerado do OpenAPI, proxy de `/api` no desenvolvimento, build embutido no binário.
