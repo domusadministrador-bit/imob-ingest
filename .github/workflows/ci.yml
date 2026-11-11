@@ -1,0 +1,27 @@
+# Integração contínua: só chama `make ci`.
+#
+# PROIBIDO usar este runner como coletor (AGENTS.md, seção 2). Nenhum passo aqui roda o
+# coletor nem o probe, e nenhum teste faz requisição à Caixa: todos usam servidor local.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: make ci
+        run: make ci
