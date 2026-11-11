@@ -55,7 +55,9 @@ type command struct {
 
 func commands() []command {
 	return []command{
+		apiCommand(),
 		migrateCommand(),
+		openapiCommand(),
 	}
 }
 

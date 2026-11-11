@@ -11,6 +11,18 @@ GO      ?= go
 GOFILES  = $(shell git ls-files --cached --others --exclude-standard '*.go')
 APP      = $(GO) run ./cmd/app
 
+# Geradores, com versão fixa. Rodam com `go run`, sem instalação global.
+# Ao atualizar, registre a versão em docs/01-estado.md.
+SQLC_VERSION    := v1.31.1
+MOCKERY_VERSION := v3.9.1
+# CGO_ENABLED=0 faz o sqlc usar o analisador em WASM e dispensa compilador C.
+SQLC    = CGO_ENABLED=0 $(GO) run github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
+MOCKERY = $(GO) run github.com/vektra/mockery/v3@$(MOCKERY_VERSION)
+
+# Tudo o que `make generate` produz. Fica commitado.
+GENERATED = ':(glob)**/mocks_test.go' ':(glob)internal/**/sqlcgen/**' web/openapi.json \
+            web/src/api/schema.d.ts web/src/routeTree.gen.ts
+
 # O .env, se existir, vale para os alvos que rodam o binário localmente.
 ifneq (,$(wildcard .env))
 include .env
@@ -44,6 +56,41 @@ test: ## Todos os testes, inclusive os de integração (precisa de Docker)
 .PHONY: test-short
 test-short: ## Só os testes unitários, sem Docker
 	$(GO) test -short -count=1 ./...
+
+.PHONY: run-api
+run-api: ## Roda a API fora do Docker (precisa do banco: make db-up)
+	$(APP) api
+
+# ---------------------------------------------------------------- Código gerado
+
+.PHONY: generate
+generate: generate-mocks generate-openapi ## sqlc, mocks, OpenAPI e cliente TypeScript
+
+.PHONY: generate-mocks
+generate-mocks: ## Dublês das portas (mockery)
+	$(MOCKERY)
+
+.PHONY: generate-openapi
+generate-openapi: ## Contrato OpenAPI em web/openapi.json
+	@mkdir -p web
+	$(APP) openapi > web/openapi.json.tmp
+	@mv web/openapi.json.tmp web/openapi.json
+
+# Compara o estado dos arquivos gerados antes e depois de gerar de novo. Numa cópia limpa
+# (a CI) equivale a exigir que o commit traga o código gerado em dia.
+GEN_STATE = { git diff --no-ext-diff -- $(GENERATED); \
+              git ls-files --others --exclude-standard -z -- $(GENERATED) | xargs -0 -r sha256sum; } | sha256sum
+
+.PHONY: generate-check
+generate-check: ## Falha se o código gerado estiver desatualizado
+	@before="$$($(GEN_STATE))"; \
+	$(MAKE) --no-print-directory generate >/dev/null; \
+	after="$$($(GEN_STATE))"; \
+	if [ "$$before" != "$$after" ]; then \
+		echo "Código gerado desatualizado. Rode 'make generate' e faça commit:"; \
+		git status --short -- $(GENERATED); \
+		exit 1; \
+	fi
 
 # ---------------------------------------------------------------- Banco
 
@@ -88,4 +135,4 @@ db-up: ## Sobe só o banco, para rodar o binário fora do Docker
 # ---------------------------------------------------------------- Agregado
 
 .PHONY: ci
-ci: fmt-check vet test ## O que a integração contínua roda
+ci: fmt-check vet generate-check test ## O que a integração contínua roda

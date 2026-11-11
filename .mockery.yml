@@ -1,0 +1,22 @@
+# Dublês gerados pelo mockery v3 (make generate). Não edite os mocks_test.go à mão.
+#
+# Cada pacote listado aqui ganha um mocks_test.go com dublês de todas as suas interfaces.
+# Os dublês ficam no próprio pacote e só existem nos testes: a interface é declarada por
+# quem consome (AGENTS.md, seção 5, regra 3) e o dublê não entra no binário.
+all: true
+dir: '{{.InterfaceDir}}'
+filename: mocks_test.go
+pkgname: '{{.SrcPackageName}}'
+structname: '{{.Mock}}{{.InterfaceName}}'
+template: testify
+formatter: goimports
+formatter-options:
+  goimports:
+    local-prefix: imob
+force-file-write: true
+recursive: false
+include-auto-generated: false
+log-level: warn
+packages:
+  imob/internal/health: {}
+  imob/internal/health/http: {}

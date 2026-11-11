@@ -1,0 +1,31 @@
+package main
+
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"imob/internal/health"
+	healthhttp "imob/internal/health/http"
+	"imob/internal/platform/config"
+	"imob/internal/platform/httpx"
+)
+
+// services são os casos de uso que as rotas usam, já montados.
+type services struct {
+	health *health.Service
+}
+
+// newRouter registra todas as rotas num lugar só. O `app api` serve o handler e o
+// `app openapi` lê o contrato da mesma API, então os dois nunca divergem.
+func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler, huma.API) {
+	mux := http.NewServeMux()
+	api, v1 := httpx.NewAPI(mux, httpx.APIOptions{Docs: cfg.Env == config.EnvDevelopment})
+
+	healthHandler := healthhttp.New(svc.health, log)
+	healthHandler.Register(v1)
+	healthHandler.Probes(mux)
+
+	return httpx.Middleware(log, mux), api
+}
