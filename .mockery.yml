@@ -20,3 +20,4 @@ log-level: warn
 packages:
   imob/internal/health: {}
   imob/internal/health/http: {}
+  imob/internal/probe: {}
