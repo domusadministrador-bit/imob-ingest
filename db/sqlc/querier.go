@@ -12,6 +12,7 @@ import (
 )
 
 type Querier interface {
+	AddLoginCodeAttempt(ctx context.Context, id int64) error
 	// Admin: os dois últimos arquivos aplicados de cada UF (o domínio decide se está truncado).
 	AdminLastAppliedFiles(ctx context.Context) ([]AdminLastAppliedFilesRow, error)
 	// Admin: a última tentativa de coleta de cada UF.
@@ -25,13 +26,26 @@ type Querier interface {
 	CountGeocodeJobsByStatus(ctx context.Context) ([]CountGeocodeJobsByStatusRow, error)
 	// Tela de qualidade da localização: imóveis ativos por UF e precisão.
 	CountListingsByPrecision(ctx context.Context) ([]CountListingsByPrecisionRow, error)
+	CountLoginCodesSince(ctx context.Context, arg CountLoginCodesSinceParams) (int32, error)
+	CreateLoginCode(ctx context.Context, arg CreateLoginCodeParams) error
+	CreateMembership(ctx context.Context, arg CreateMembershipParams) error
+	CreateOrg(ctx context.Context, arg CreateOrgParams) (pgtype.UUID, error)
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
+	// Dois primeiros logins ao mesmo tempo: só um cria; o outro não recebe linha e lê o usuário.
+	CreateUser(ctx context.Context, email string) (pgtype.UUID, error)
 	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
 	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
 	GetLastBlockAt(ctx context.Context) (time.Time, error)
 	GetLastProbeBlock(ctx context.Context) (time.Time, error)
 	// Data da lista mais recente já aplicada: vai no rodapé de toda tela.
 	GetLatestListDate(ctx context.Context) (time.Time, error)
+	// O código mais recente ainda válido do e-mail. Pedir um código novo invalida os anteriores
+	// na prática, porque só o mais recente é conferido.
+	GetLatestLoginCode(ctx context.Context, arg GetLatestLoginCodeParams) (GetLatestLoginCodeRow, error)
+	GetMe(ctx context.Context, arg GetMeParams) (GetMeRow, error)
+	// Organização pessoal do usuário: a ativa depois do login, enquanto não há troca de organização.
+	GetPersonalOrg(ctx context.Context, userID pgtype.UUID) (pgtype.UUID, error)
+	GetUserByEmail(ctx context.Context, email string) (pgtype.UUID, error)
 	InsertCollectionRun(ctx context.Context, arg InsertCollectionRunParams) error
 	InsertEvents(ctx context.Context, arg []InsertEventsParams) (int64, error)
 	InsertHistory(ctx context.Context, arg []InsertHistoryParams) (int64, error)
@@ -46,6 +60,10 @@ type Querier interface {
 	ListListingsToGeocode(ctx context.Context, limit int32) ([]ListListingsToGeocodeRow, error)
 	ListProbeRequests(ctx context.Context) ([]ProbeRequest, error)
 	ListProbedUFs(ctx context.Context, arg ListProbedUFsParams) ([]string, error)
+	// Imóveis salvos de uma organização. Rodam com SET LOCAL ROLE imob_app e app.org_id
+	// (Row Level Security); o filtro por org_id fica explícito também.
+	ListSavedListings(ctx context.Context, orgID pgtype.UUID) ([]ListSavedListingsRow, error)
+	ListingIsVisible(ctx context.Context, id pgtype.UUID) (bool, error)
 	// Trava a UF até o fim da transação: worker, importador e admin nunca aplicam a mesma
 	// UF ao mesmo tempo.
 	LockUF(ctx context.Context, uf string) error
@@ -53,6 +71,7 @@ type Querier interface {
 	MarkSourceFileApplied(ctx context.Context, arg MarkSourceFileAppliedParams) (int64, error)
 	RegisterSourceFile(ctx context.Context, arg RegisterSourceFileParams) error
 	RequeueStuckGeocodeJobs(ctx context.Context, updatedAt time.Time) (int64, error)
+	SaveListing(ctx context.Context, arg SaveListingParams) error
 	SearchCheapest(ctx context.Context, arg SearchCheapestParams) ([]SearchCheapestRow, error)
 	SearchDiscount(ctx context.Context, arg SearchDiscountParams) ([]SearchDiscountRow, error)
 	// Pontos do mapa: os mesmos filtros, só imóveis com localização.
@@ -67,10 +86,13 @@ type Querier interface {
 	SetBuildingKey(ctx context.Context, arg []SetBuildingKeyParams) *SetBuildingKeyBatchResults
 	// Todos os imóveis presentes no arquivo, de uma vez só.
 	TouchListings(ctx context.Context, arg TouchListingsParams) error
+	UnsaveListing(ctx context.Context, arg UnsaveListingParams) (int64, error)
 	UpdateListing(ctx context.Context, arg []UpdateListingParams) *UpdateListingBatchResults
 	// Cria a tarefa, ou atualiza. Com o mesmo endereço (mesmo hash), a tarefa não volta para
 	// a fila: só queued_at muda.
 	UpsertGeocodeJob(ctx context.Context, arg []UpsertGeocodeJobParams) *UpsertGeocodeJobBatchResults
+	// Uso único: duas conferências ao mesmo tempo, só uma marca o código.
+	UseLoginCode(ctx context.Context, arg UseLoginCodeParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

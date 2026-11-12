@@ -50,6 +50,10 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 		search: search.NewService(searchpg.NewReader(pool)),
 		admin:  admin,
 		geo:    geohttp.New(e.cfg.AdminPassword, geo.NewAdmin(geopg.NewRepository(pool)), e.log),
+
+		accounts: newAccounts(e, pool),
+		saved:    newSaved(pool),
+		sessions: newSessions(e.cfg, pool),
 	}
 	handler, _ := newRouter(e.cfg, e.log, svc)
 

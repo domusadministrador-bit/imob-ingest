@@ -57,8 +57,8 @@ type Config struct {
 	// AdminPassword protege /admin. Vazia, o admin não existe.
 	AdminPassword string
 
-	// SMTP para os avisos à equipe. Sem SMTPAddr ou sem AlertEmailTo, os avisos vão só
-	// para o log.
+	// SMTP para os códigos de login e os avisos à equipe. Sem SMTPAddr (só no
+	// desenvolvimento), os e-mails vão para o log.
 	SMTPAddr     string
 	SMTPUser     string
 	SMTPPassword string
@@ -122,6 +122,9 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		if cfg.BotContact == "" {
 			r.fail("BOT_CONTACT é obrigatório em produção: o robô precisa se identificar")
+		}
+		if cfg.SMTPAddr == "" {
+			r.fail("SMTP_ADDR é obrigatório em produção: o login manda o código por e-mail")
 		}
 	}
 	return cfg, r.err()
