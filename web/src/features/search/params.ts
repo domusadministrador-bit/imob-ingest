@@ -110,3 +110,14 @@ export function toggleInList(list: string | undefined, value: string): string | 
 export function inList(list: string | undefined, value: string): boolean {
   return (list ?? "").split(",").includes(value);
 }
+
+// Quantos filtros estão ligados, fora o lugar e a ordem (para o botão "Filtros").
+export function activeFilterCount(p: SearchParams): number {
+  return [p.type, p.mode, p.maxPrice, p.minDiscount, p.beds, p.minArea, p.fin].filter((v) => v !== undefined).length;
+}
+
+// Remove todos os filtros, mantendo lugar, ordem e mapa.
+export const NO_FILTERS: Partial<SearchParams> = {
+  type: undefined, mode: undefined, minPrice: undefined, maxPrice: undefined, minDiscount: undefined,
+  fin: undefined, minArea: undefined, beds: undefined,
+};

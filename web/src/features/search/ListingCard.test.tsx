@@ -29,8 +29,9 @@ const render = (l: Listing) => renderToStaticMarkup(<ListingCard listing={l} sel
 describe("ListingCard", () => {
   it("mostra preço, desconto, detalhes, selos e o link oficial", () => {
     const html = render(base).replace(/\s/g, " ");
-    for (const text of ["R$ 64.962,97", "60,39% abaixo da avaliação", "Casa · 52,01 m² · 2 quartos", "Itatiquara, Araruama – RJ",
-      "Venda Direta Online", "Só à vista, segundo a lista", "Novo na lista", "Preço caiu", "Local no bairro", "Ver na Caixa"]) {
+    for (const text of ["R$ 64.962,97", "Avaliação R$ 164.000,00", "60,39%", "abaixo da avaliação", "Casa · Venda Direta Online",
+      "Itatiquara, Araruama – RJ", "52,01 m²", "2 quartos", "Só à vista, segundo a lista", "Novo na lista", "Preço caiu",
+      "Local no bairro", "Imóvel nº 8444413568670", "Ver na Caixa"]) {
       expect(html).toContain(text);
     }
     expect(html).toContain('href="https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=8444413568670"');

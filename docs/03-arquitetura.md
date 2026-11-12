@@ -48,7 +48,7 @@ Princípios:
 | Login | Código de 6 dígitos por e-mail + Google (`x/oauth2` + `coreos/go-oidc`); sessões `alexedwards/scs` no Postgres | Poucas peças; dados no próprio banco |
 | Front | Vite + React + TypeScript; TanStack Router e TanStack Query | Preferência dos fundadores; filtros tipados na URL |
 | Interface | Tailwind + shadcn/ui | |
-| Mapa | MapLibre GL JS, fonte GeoJSON com agrupamento nativo; mapa base gratuito da OpenFreeMap (troca por `VITE_MAP_STYLE_URL`) | 24 mil pontos cabem num arquivo de 1 a 2 MB comprimido (estimativa) |
+| Mapa | MapLibre GL JS com os componentes do mapcn (copiados pelo shadcn para `web/src/components/ui/map.tsx`); fonte GeoJSON com agrupamento nativo; mapa base gratuito da OpenFreeMap, claro e escuro (a URL fica em `MapView.tsx`) | 24 mil pontos cabem num arquivo de 1 a 2 MB comprimido (estimativa) |
 | Mapa base | OpenFreeMap; a URL do estilo é configuração | Gratuito. Não tem garantia de disponibilidade: se falhar, trocar por Protomaps |
 | Localização | `geocodebr` (Ipea, sobre o cadastro de endereços do Censo 2022), em contêiner Python de lote | Gratuito, resultado pode ser guardado, devolve precisão, setor censitário e contagem de endereços |
 | Vista da rua | Google Maps Embed (panorama) e Street View Metadata (data da imagem) | Gratuitos e sem limite, segundo a tabela de preços do Google de 10/2026. Exigem chave |

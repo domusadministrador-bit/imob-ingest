@@ -33,10 +33,25 @@ export const modeLabels: Record<string, string> = {
   other: "Outra modalidade",
 };
 
+// Precisão do local, por extenso (docs/05-ficha.md, seção 6.3: "junto do local, a precisão").
 export const precisionLabels: Record<string, string> = {
-  number: "no número",
-  number_approx: "no número (aproximado)",
-  street: "na rua",
-  district: "no bairro",
-  city: "só a cidade",
+  number: "Local no número",
+  number_approx: "Local no número, aproximado",
+  street: "Local na rua",
+  district: "Local no bairro",
+  city: "Só a cidade é conhecida",
 };
+
+// Valor em reais por extenso curto, para botões: 200000 vira "R$ 200 mil".
+export function formatShortReais(v: number): string {
+  if (v >= 1_000_000) return `R$ ${(v / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  if (v >= 1_000) return `R$ ${Math.round(v / 1_000)} mil`;
+  return `R$ ${v}`;
+}
+
+// Primeiro item da lista e quantos mais: "Casa +1".
+export function summarizeList(values: string[], labels: Record<string, string>): string {
+  if (values.length === 0) return "";
+  const first = labels[values[0]] ?? values[0];
+  return values.length > 1 ? `${first} +${values.length - 1}` : first;
+}

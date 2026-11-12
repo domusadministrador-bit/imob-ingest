@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatArea, formatDate, formatMoney, formatPercent } from "./format";
-import { inList, toApiFilters, toggleInList, validateSearch } from "./params";
+import { activeFilterCount, inList, NO_FILTERS, toApiFilters, toggleInList, validateSearch } from "./params";
 
 describe("validateSearch", () => {
   it("lê os filtros e ignora valores estranhos", () => {
@@ -49,5 +49,12 @@ describe("formatação", () => {
     expect(formatPercent(5000)).toBe("50%");
     expect(formatArea(52.01)).toBe("52,01 m²");
     expect(formatDate("2026-11-06")).toBe("06/11/2026");
+  });
+});
+
+describe("activeFilterCount", () => {
+  it("conta filtros, sem lugar, ordem e mapa", () => {
+    expect(activeFilterCount({ uf: "RJ", sort: "price", lat: 1, type: "house,land", maxPrice: 200000, fin: "sim" })).toBe(3);
+    expect(activeFilterCount({ ...{ type: "house", beds: 2 }, ...NO_FILTERS })).toBe(0);
   });
 });

@@ -41,7 +41,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 - **API:** as rotas acima, mais `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo`. Contrato OpenAPI 3.1 em `web/openapi.json`.
 - **Worker:** River com a tarefa de exemplo `heartbeat`, a `geo_sync` e, quando ligada, a coleta diária.
 - **SPA** (`web/`), embutida no binário por `make build`:
-  - `/`: busca com filtros em chips, lista paginada e mapa (MapLibre, base da OpenFreeMap) sincronizados. Filtros, ordem, posição do mapa, área e imóvel selecionado vivem na URL;
+  - `/`: busca com shadcn/ui: campo de lugar, filtros em menus (no celular, numa gaveta), lista paginada e mapa (mapcn sobre MapLibre, base da OpenFreeMap, tema claro e escuro) sincronizados. Filtros, ordem, posição do mapa, área e imóvel selecionado vivem na URL;
   - no mapa, pontos agrupados; bairro e cidade aparecem como círculo do tamanho da incerteza, nunca como pino; "Buscar nesta área";
   - no celular, filtros recolhidos e botão flutuante para alternar lista e mapa;
   - card com preço, desconto, detalhes, selos "Novo na lista" e "Preço caiu", precisão do local e link para o anúncio oficial; rodapé com a data da lista e a atribuição à Caixa;
@@ -128,7 +128,10 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 | 11/11/2026 | Mapa montado na hora em `GET /listings/map`, com cache de 5 minutos e `ETag`, sem a tarefa `map_snapshot` | Cerca de 70 ms com 25 mil imóveis; uma tarefa a menos e o mapa nunca fica atrás da lista |
 | 11/11/2026 | Uma tarefa `geo_sync` no lugar de `geocode_enqueue` e `geocode_apply` | As duas rodam no mesmo ritmo e sobre a mesma tabela; um laço só é mais simples de testar |
 | 11/11/2026 | Pino só para precisão `number`, `number_approx` e `street` (CEP conta como rua); `district` e `city` viram círculo com o raio informado pelo geocodebr | Regra 8 do AGENTS.md: precisão declarada, nunca pino exato para local impreciso |
-| 11/11/2026 | Mapa base da OpenFreeMap, configurável por `VITE_MAP_STYLE_URL` | Gratuito, sem chave nem conta; se falhar, troca-se a URL |
+| 11/11/2026 | Mapa base da OpenFreeMap (estilos `positron` e `dark`), com a URL no código (`MapView.tsx`) | Gratuito, sem chave nem conta; se falhar, troca-se a URL |
+| 11/11/2026 | Front com shadcn/ui (estilo `radix-nova`, Radix, ícones Lucide, fonte Geist) e o mapa do mapcn por cima do MapLibre. Cor da marca: azul (sky-700 no claro, sky-400 no escuro); tema segue o sistema | Pedido do Vitor: a primeira tela estava feia. O shadcn já estava na stack; o mapcn é MIT, copiado para o projeto, e usa o mesmo MapLibre |
+| 11/11/2026 | O mapcn usa os estilos da CARTO por padrão; aqui eles são trocados pela OpenFreeMap, e o worker do MapLibre vem do próprio build, não do unpkg | A CARTO passou a exigir chave de API (conta externa: decisão humana); sem dependência de CDN em produção |
+| 11/11/2026 | As camadas dos imóveis (grupos, pinos e círculos de incerteza) continuam nossas (`ListingLayers.tsx`), ligadas ao mapa do mapcn por `useMap()` | O agrupamento do mapcn desenha todo ponto igual; a regra 8 exige círculo do tamanho da incerteza para bairro e cidade |
 | 11/11/2026 | Admin da localização em `/admin/geo`, HTML como o `/admin`, em vez de `GET /api/v1/admin/geo-quality` | Mesmo padrão da página da coleta; sem tela na SPA |
 | 11/11/2026 | **Etapa 2 começa** antes de as Etapas 0 e 1 passarem nos critérios de aceite | Pedido do Vitor ("pode seguir com código"). Os critérios pendentes dependem de H1 e H2, que levam dias |
 | 11/11/2026 | **Exceção à ordem das etapas:** a Etapa 1 começa antes de a Etapa 0 passar nos critérios de aceite. A coleta pelo worker só vai para o servidor depois da decisão do teste de 7 dias | A coleta (H1) e o teste (H2) levam dias e o código da Etapa 1 não depende do resultado deles. Decisão da equipe |
@@ -179,6 +182,8 @@ Consultadas na fonte oficial ao instalar.
 | vitest | 5.1.0 | 11/11/2026 |
 | Mailpit | 1.33.1 | 11/11/2026 |
 | MapLibre GL JS | 6.18.0 | 11/11/2026 |
+| shadcn (CLI e CSS) / radix-ui / lucide-react / cn | 4.23.0 / 1.8.1 / 1.72.0 / 0.5.2 | 11/11/2026 |
+| mapcn (`map.tsx`, via `npx shadcn add @mapcn/map`) | cópia de 11/11/2026 | 11/11/2026 |
 | geocodebr / polars / psycopg (imagem `python:3.13-slim`) | 0.2.0 / 1.44.2 / 3.3.8 | 11/11/2026 |
 
 ## Tarefas humanas

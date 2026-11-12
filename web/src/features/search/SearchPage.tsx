@@ -1,10 +1,14 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { List, Map as MapIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { FilterBar } from "./FilterBar";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useListings, useMapPoints, usePlaces } from "./hooks";
+import { ListHeader } from "./ListHeader";
 import { ListingList } from "./ListingList";
-import { BRAZIL, toApiFilters, type SearchParams } from "./params";
+import { activeFilterCount, BRAZIL, NO_FILTERS, toApiFilters, type SearchParams } from "./params";
 import { PlaceInput } from "./PlaceInput";
+import { SearchHeader } from "./SearchHeader";
 import { SourceFooter } from "./SourceFooter";
 
 // O MapLibre é grande: o mapa carrega à parte, sem atrasar a lista.
@@ -37,10 +41,11 @@ export function SearchPage() {
   const items = listings.data?.pages.flatMap((p) => p.items ?? []) ?? [];
   const listDate = listings.data?.pages[0]?.list_date ?? points.data?.list_date;
   const showMap = params.view === "map";
+  const title = params.bbox ? "Área do mapa" : (params.label ?? "Todo o Brasil");
 
   return (
-    <div className="flex h-dvh flex-col">
-      <FilterBar
+    <div className="flex h-dvh flex-col bg-background">
+      <SearchHeader
         params={params}
         onChange={update}
         placeInput={
@@ -57,8 +62,10 @@ export function SearchPage() {
           />
         }
       />
-      <main className="grid min-h-0 flex-1 md:grid-cols-[minmax(340px,440px)_1fr]">
-        <section className={`min-h-0 overflow-y-auto ${showMap ? "hidden md:block" : ""}`} aria-label="Lista de imóveis">
+      <main className="grid min-h-0 flex-1 md:grid-cols-[minmax(380px,460px)_1fr] xl:grid-cols-[520px_1fr]">
+        <section className={`min-h-0 overflow-y-auto bg-muted/40 md:border-r ${showMap ? "hidden md:block" : ""}`} aria-label="Lista de imóveis">
+          <ListHeader title={title} listDate={listDate} sort={params.sort ?? "recent"}
+            onSort={(sort) => update({ sort: sort === "recent" ? undefined : sort })} />
           <ListingList
             items={items}
             loading={listings.isPending}
@@ -68,31 +75,32 @@ export function SearchPage() {
             onLoadMore={() => listings.fetchNextPage()}
             selectedId={params.sel}
             onSelect={(id) => update({ sel: id })}
+            onClearFilters={activeFilterCount(params) > 0 ? () => update(NO_FILTERS) : undefined}
           />
+          <SourceFooter listDate={listDate} />
         </section>
-        <section className={`relative min-h-0 ${showMap ? "" : "hidden md:block"}`}>
-          <Suspense fallback={<p className="p-4 text-slate-500">Carregando o mapa…</p>}>
-          <MapView
-            data={points.data}
-            initial={{ lat: params.lat ?? BRAZIL.lat, lng: params.lng ?? BRAZIL.lng, z: params.z ?? BRAZIL.z }}
-            selectedId={params.sel}
-            areaActive={!!params.bbox}
-            onMove={(pos) => update(pos)}
-            onSelect={(id) => update({ sel: id })}
-            onSearchArea={(bbox) => update({ bbox })}
-            onClearArea={() => update({ bbox: undefined })}
-          />
+        <section className={`relative min-h-0 ${showMap ? "" : "hidden md:block"}`} aria-label="Mapa">
+          <Suspense fallback={<Skeleton className="h-full w-full rounded-none" />}>
+            <MapView
+              data={points.data}
+              initial={{ lat: params.lat ?? BRAZIL.lat, lng: params.lng ?? BRAZIL.lng, z: params.z ?? BRAZIL.z }}
+              selectedId={params.sel}
+              areaActive={!!params.bbox}
+              onMove={(pos) => update(pos)}
+              onSelect={(id) => update({ sel: id })}
+              onSearchArea={(bbox) => update({ bbox })}
+              onClearArea={() => update({ bbox: undefined })}
+            />
           </Suspense>
         </section>
       </main>
-      <SourceFooter listDate={listDate} />
-      <button
-        type="button"
+      <Button
         onClick={() => update({ view: showMap ? undefined : "map" })}
-        className="fixed bottom-16 right-4 rounded-full bg-sky-700 px-5 py-2.5 text-sm font-medium text-white shadow-lg md:hidden"
+        className="fixed bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-full px-5 shadow-lg md:hidden"
       >
+        {showMap ? <List /> : <MapIcon />}
         {showMap ? "Lista" : "Mapa"}
-      </button>
+      </Button>
     </div>
   );
 }
