@@ -89,9 +89,10 @@ func TestSummarize(t *testing.T) {
 
 func TestTitleCase(t *testing.T) {
 	cases := map[string]string{
-		"CAMPO GRANDE DO SUL":   "Campo Grande do Sul",
-		"SANTA BARBARA D OESTE": "Santa Barbara d Oeste",
-		"DE LEMOS":              "De Lemos",
+		"CAMPO GRANDE DO SUL":    "Campo Grande do Sul",
+		"SANTA BARBARA D OESTE":  "Santa Barbara d Oeste",
+		"DE LEMOS":               "De Lemos",
+		"BANANEIRAS (IGUABINHA)": "Bananeiras (Iguabinha)",
 	}
 	for in, want := range cases {
 		if got := TitleCase(in); got != want {

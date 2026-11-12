@@ -3,6 +3,7 @@ package search
 import (
 	"strings"
 	"time"
+	"unicode"
 )
 
 // NewWindow: imóvel que entrou na lista nos últimos 7 dias ganha o selo de novidade;
@@ -90,8 +91,11 @@ func TitleCase(s string) string {
 			continue
 		}
 		r := []rune(strings.ToLower(w))
-		if len(r) > 0 {
-			r[0] = []rune(strings.ToUpper(string(r[0])))[0]
+		for j, c := range r { // primeira letra, mesmo depois de parêntese: "(IGUABINHA)" → "(Iguabinha)"
+			if unicode.IsLetter(c) {
+				r[j] = unicode.ToUpper(c)
+				break
+			}
 		}
 		words[i] = string(r)
 	}
