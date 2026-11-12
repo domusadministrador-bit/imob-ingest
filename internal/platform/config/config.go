@@ -53,6 +53,14 @@ type Config struct {
 	CollectEnabled bool
 	// CollectHour e CollectMinute são a hora da coleta diária, no horário de Brasília.
 	CollectHour, CollectMinute int
+
+	// SMTP para os avisos à equipe. Sem SMTPAddr ou sem AlertEmailTo, os avisos vão só
+	// para o log.
+	SMTPAddr     string
+	SMTPUser     string
+	SMTPPassword string
+	MailFrom     string
+	AlertEmailTo []string
 }
 
 // Load lê e valida a configuração. getenv costuma ser os.Getenv; nos testes, um mapa.
@@ -70,6 +78,11 @@ func Load(getenv func(string) string) (Config, error) {
 		CollectEnabled: r.boolean("COLLECT_ENABLED", false),
 	}
 	cfg.CollectHour, cfg.CollectMinute = r.clock("COLLECT_AT", 4, 30)
+	cfg.SMTPAddr = r.str("SMTP_ADDR", "")
+	cfg.SMTPUser = r.str("SMTP_USER", "")
+	cfg.SMTPPassword = r.str("SMTP_PASSWORD", "")
+	cfg.MailFrom = r.str("MAIL_FROM", "Imob <robo@imob.local>")
+	cfg.AlertEmailTo = r.list("ALERT_EMAIL_TO")
 	cfg.LogLevel = r.level("LOG_LEVEL", slog.LevelInfo)
 	rawDatabaseURL := r.str("DATABASE_URL", "")
 	cfg.DatabaseURL = rawDatabaseURL
@@ -148,6 +161,17 @@ func (r *reader) duration(name string, def time.Duration) time.Duration {
 		return def
 	}
 	return d
+}
+
+// list lê uma lista separada por vírgulas.
+func (r *reader) list(name string) []string {
+	var out []string
+	for _, v := range strings.Split(r.str(name, ""), ",") {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func (r *reader) boolean(name string, def bool) bool {

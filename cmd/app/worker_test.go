@@ -64,3 +64,22 @@ func TestCollectorEndToEnd(t *testing.T) {
 		t.Errorf("segunda coleta no dia = %+v, %v, requisição %q", results, err, agent)
 	}
 }
+
+func TestNewNotifierNeedsServerAndRecipient(t *testing.T) {
+	cases := []struct {
+		vars     map[string]string
+		wantMail bool
+	}{
+		{nil, false},
+		{map[string]string{"SMTP_ADDR": "mailpit:1025"}, false},
+		{map[string]string{"ALERT_EMAIL_TO": "equipe@imob.local"}, false},
+		{map[string]string{"SMTP_ADDR": "mailpit:1025", "ALERT_EMAIL_TO": "equipe@imob.local"}, true},
+	}
+	for _, c := range cases {
+		e, _ := probeEnv(t, c.vars)
+		_, isMail := newNotifier(e).(mailNotifier)
+		if isMail != c.wantMail {
+			t.Errorf("%v: e-mail = %v, esperado %v", c.vars, isMail, c.wantMail)
+		}
+	}
+}

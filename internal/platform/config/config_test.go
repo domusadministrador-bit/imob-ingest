@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -42,6 +43,11 @@ func TestLoadReadsValues(t *testing.T) {
 		"DATA_DIR":               "/dados/bruto",
 		"COLLECT_ENABLED":        "true",
 		"COLLECT_AT":             "05:15",
+		"SMTP_ADDR":              "smtp.exemplo.com:587",
+		"SMTP_USER":              "robo",
+		"SMTP_PASSWORD":          "segredo",
+		"MAIL_FROM":              "Robo <robo@exemplo.com>",
+		"ALERT_EMAIL_TO":         " a@exemplo.com, b@exemplo.com ,",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +66,9 @@ func TestLoadReadsValues(t *testing.T) {
 		CollectHour:    5,
 		CollectMinute:  15,
 	}
-	if cfg != want {
+	want.SMTPAddr, want.SMTPUser, want.SMTPPassword, want.MailFrom = "smtp.exemplo.com:587", "robo", "segredo", "Robo <robo@exemplo.com>"
+	want.AlertEmailTo = []string{"a@exemplo.com", "b@exemplo.com"}
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load =\n%+v\nesperado\n%+v", cfg, want)
 	}
 }

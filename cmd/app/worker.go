@@ -20,6 +20,7 @@ import (
 	healthjobs "imob/internal/health/jobs"
 	"imob/internal/platform/clock"
 	"imob/internal/platform/db"
+	"imob/internal/platform/mail"
 )
 
 func workerCommand() command {
@@ -97,8 +98,32 @@ func newCollector(e env, pool *pgxpool.Pool, baseURL string) (*catalog.Collector
 	raw := catalogfiles.New(e.cfg.DataDir)
 	repo := catalogpg.NewRepository(pool)
 	fetcher := catalogFetcher{client: caixahttp.NewHTTPClient(), baseURL: baseURL, userAgent: bot.UserAgent()}
-	return catalog.NewCollector(catalog.NewService(raw, repo), fetcher, raw, repo, repo, logNotifier{e.log},
+	return catalog.NewCollector(catalog.NewService(raw, repo), fetcher, raw, repo, repo, newNotifier(e),
 		clock.System{}, caixa.UFs, brasilia()), nil
+}
+
+// newNotifier envia os avisos por e-mail quando há SMTP e destinatário; senão, só registra.
+func newNotifier(e env) catalog.Notifier {
+	if e.cfg.SMTPAddr == "" || len(e.cfg.AlertEmailTo) == 0 {
+		return logNotifier{e.log}
+	}
+	return mailNotifier{
+		sender: mail.NewSMTP(e.cfg.SMTPAddr, e.cfg.SMTPUser, e.cfg.SMTPPassword, e.cfg.MailFrom),
+		to:     e.cfg.AlertEmailTo,
+		log:    e.log,
+	}
+}
+
+// mailNotifier manda o aviso por e-mail e também registra no log.
+type mailNotifier struct {
+	sender *mail.SMTP
+	to     []string
+	log    *slog.Logger
+}
+
+func (n mailNotifier) Notify(ctx context.Context, subject, body string) error {
+	n.log.Warn("aviso à equipe", "assunto", subject, "para", n.to)
+	return n.sender.Send(ctx, n.to, subject, body)
 }
 
 // logNotifier só registra o aviso no log; o envio por e-mail entra quando houver SMTP.
