@@ -10,3 +10,5 @@ export type Listing = components["schemas"]["Listing"];
 export type ListingsPage = components["schemas"]["ListingsOutputBody"];
 export type MapData = components["schemas"]["MapOutputBody"];
 export type Place = components["schemas"]["Place"];
+export type Me = components["schemas"]["Me"];
+export type SavedListing = components["schemas"]["SavedListing"];

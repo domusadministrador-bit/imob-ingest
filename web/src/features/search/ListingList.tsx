@@ -15,9 +15,14 @@ type Props = {
   selectedId?: string;
   onSelect: (id: string) => void;
   onClearFilters?: () => void;
+  savedIds?: Set<string>;
+  savingId?: string;
+  onToggleSave?: (id: string, saved: boolean) => void;
 };
 
-export function ListingList({ items, loading, error, hasMore, loadingMore, onLoadMore, selectedId, onSelect, onClearFilters }: Props) {
+export function ListingList({
+  items, loading, error, hasMore, loadingMore, onLoadMore, selectedId, onSelect, onClearFilters, savedIds, savingId, onToggleSave,
+}: Props) {
   // Ao escolher um ponto no mapa, o card correspondente aparece na lista.
   useEffect(() => {
     if (selectedId) document.getElementById(`imovel-${selectedId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -51,7 +56,9 @@ export function ListingList({ items, loading, error, hasMore, loadingMore, onLoa
   return (
     <div className="flex flex-col gap-3 p-4">
       {items.map((l) => (
-        <ListingCard key={l.id} listing={l} selected={l.id === selectedId} onSelect={onSelect} />
+        <ListingCard key={l.id} listing={l} selected={l.id === selectedId} onSelect={onSelect}
+          saved={savedIds?.has(l.id)} savePending={savingId === l.id}
+          onToggleSave={onToggleSave ? () => onToggleSave(l.id, !!savedIds?.has(l.id)) : undefined} />
       ))}
       {hasMore && (
         <Button variant="outline" onClick={onLoadMore} disabled={loadingMore}>

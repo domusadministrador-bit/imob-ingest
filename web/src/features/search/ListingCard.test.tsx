@@ -41,4 +41,14 @@ describe("ListingCard", () => {
     expect(render({ ...base, location: { ...base.location!, precision: "number", exact: true } })).not.toContain("Local ");
     expect(render({ ...base, location: undefined })).toContain("Ainda sem localização");
   });
+
+  it("mostra o coração só quando dá para salvar, com o estado certo", () => {
+    expect(render(base)).not.toContain("Salvar imóvel");
+    const card = (saved: boolean) =>
+      renderToStaticMarkup(<ListingCard listing={base} selected={false} onSelect={() => {}} saved={saved} onToggleSave={() => {}} />);
+    expect(card(false)).toContain('aria-label="Salvar imóvel"');
+    expect(card(false)).toContain('aria-pressed="false"');
+    expect(card(true)).toContain('aria-label="Tirar dos salvos"');
+    expect(card(true)).toContain('aria-pressed="true"');
+  });
 });

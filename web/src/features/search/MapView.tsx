@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Map as BaseMap, MapControls, MapPopup, useMap } from "@/components/ui/map";
 import type { MapData } from "../../api/client";
+import { SaveButton } from "../saved/SaveButton";
 import { formatMoney, formatPercent, precisionLabels, typeLabels } from "./format";
 import { ListingLayers, type MapPosition } from "./ListingLayers";
 
@@ -23,6 +24,8 @@ type Props = {
   onSelect: (id: string | undefined) => void;
   onSearchArea: (bbox: string) => void;
   onClearArea: () => void;
+  savedIds?: Set<string>;
+  onToggleSave?: (id: string, saved: boolean) => void;
 };
 
 // Mapa base gratuito da OpenFreeMap, sem chave nem conta, claro ou escuro conforme o tema.
@@ -33,7 +36,9 @@ const STYLES = {
   dark: "https://tiles.openfreemap.org/styles/dark",
 };
 
-export function MapView({ data, initial, selectedId, areaActive, onMove, onSelect, onSearchArea, onClearArea }: Props) {
+export function MapView({
+  data, initial, selectedId, areaActive, onMove, onSelect, onSearchArea, onClearArea, savedIds, onToggleSave,
+}: Props) {
   const [moved, setMoved] = useState(false);
   const selected = useMemo(
     () => (selectedId ? data?.features?.find((f) => f.properties.id === selectedId) : undefined),
@@ -50,7 +55,13 @@ export function MapView({ data, initial, selectedId, areaActive, onMove, onSelec
       {selected && coords && coords.length === 2 && (
         <MapPopup key={selected.properties.id} longitude={coords[0]} latitude={coords[1]}
           closeButton closeOnClick={false} onClose={() => onSelect(undefined)} className="w-60">
-          <p className="text-xs text-muted-foreground uppercase">{typeLabels[selected.properties.property_type] ?? "Imóvel"}</p>
+          <div className="flex items-center justify-between gap-2 pr-6">
+            <p className="text-xs text-muted-foreground uppercase">{typeLabels[selected.properties.property_type] ?? "Imóvel"}</p>
+            {onToggleSave && (
+              <SaveButton saved={!!savedIds?.has(selected.properties.id)} className="-my-1"
+                onToggle={() => onToggleSave(selected.properties.id, !!savedIds?.has(selected.properties.id))} />
+            )}
+          </div>
           <p className="text-base font-semibold tabular-nums">{formatMoney(selected.properties.price_cents)}</p>
           {selected.properties.discount_bp > 0 && (
             <p className="text-sm text-primary">{formatPercent(selected.properties.discount_bp)} abaixo da avaliação</p>

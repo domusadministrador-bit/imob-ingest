@@ -1,9 +1,11 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { List, Map as MapIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMe } from "../account/hooks";
+import { useSavedIds, useToggleSave } from "../saved/hooks";
 import { AppBar } from "../shell/AppBar";
 import { FilterPanel } from "./FilterPanel";
 import { useListings, useMapPoints, usePlaces } from "./hooks";
@@ -38,6 +40,17 @@ export function SearchPage() {
   const listings = useListings(filters, params.sort ?? "recent", params.bbox);
   const points = useMapPoints(filters);
   const panel = useFilterPanel();
+
+  // Salvar exige conta: sem login, o coração leva para "Entrar" e volta para cá.
+  const me = useMe();
+  const savedIds = useSavedIds(!!me.data);
+  const toggleSave = useToggleSave();
+  const here = useLocation({ select: (l) => l.href });
+  const onToggleSave = (id: string, saved: boolean) => {
+    if (!me.data) return navigate({ to: "/entrar", search: { volta: here } });
+    toggleSave.mutate({ id, saved });
+  };
+  const savingId = toggleSave.isPending ? toggleSave.variables?.id : undefined;
 
   const [placeText, setPlaceText] = useState(params.label ?? "");
   const places = usePlaces(useDebounced(placeText, 250));
@@ -82,6 +95,9 @@ export function SearchPage() {
             selectedId={params.sel}
             onSelect={(id) => update({ sel: id })}
             onClearFilters={filterCount > 0 ? () => update(NO_FILTERS) : undefined}
+            savedIds={savedIds}
+            savingId={savingId}
+            onToggleSave={onToggleSave}
           />
           <SourceFooter listDate={listDate} />
         </section>
@@ -97,6 +113,8 @@ export function SearchPage() {
               onSelect={(id) => update({ sel: id })}
               onSearchArea={(bbox) => update({ bbox })}
               onClearArea={() => update({ bbox: undefined })}
+              savedIds={savedIds}
+              onToggleSave={onToggleSave}
             />
           </Suspense>
         </section>

@@ -1,6 +1,7 @@
 import { BedDouble, Car, CircleDashed, ExternalLink, MapPin, Ruler } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { SaveButton } from "../saved/SaveButton";
 import type { Listing } from "../../api/client";
 import { formatArea, formatMoney, formatPercent, modeLabels, precisionLabels, typeLabels } from "./format";
 
@@ -8,10 +9,13 @@ type Props = {
   listing: Listing;
   selected: boolean;
   onSelect: (id: string) => void;
+  saved?: boolean;
+  savePending?: boolean;
+  onToggleSave?: () => void;
 };
 
 // Card de um imóvel. Componente de apresentação: recebe tudo por propriedade.
-export function ListingCard({ listing: l, selected, onSelect }: Props) {
+export function ListingCard({ listing: l, selected, onSelect, saved = false, savePending, onToggleSave }: Props) {
   return (
     <article
       id={`imovel-${l.id}`}
@@ -21,11 +25,14 @@ export function ListingCard({ listing: l, selected, onSelect }: Props) {
         selected && "border-primary ring-2 ring-primary/30 hover:border-primary",
       )}
     >
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {typeLabels[l.property_type]} · {modeLabels[l.sale_mode]}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {typeLabels[l.property_type]} · {modeLabels[l.sale_mode]}
+        </p>
+        {onToggleSave && <SaveButton saved={saved} pending={savePending} onToggle={onToggleSave} className="-my-1.5 -mr-1.5" />}
+      </div>
 
-      <div className="mt-1.5 flex items-start justify-between gap-3">
+      <div className="mt-1 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xl font-semibold tracking-tight tabular-nums">{formatMoney(l.price_cents)}</p>
           {l.appraisal_cents > 0 && (
