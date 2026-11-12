@@ -7,7 +7,49 @@ package sqlc
 import (
 	"net/netip"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type City struct {
+	IbgeCode int32
+	Uf       string
+	Name     string
+}
+
+type Listing struct {
+	ID               pgtype.UUID
+	CaixaID          string
+	Uf               string
+	City             string
+	District         string
+	Address          string
+	CityIbge         *int32
+	PriceCents       int64
+	AppraisalCents   int64
+	DiscountBp       int32
+	AcceptsFinancing bool
+	Description      string
+	PropertyType     string
+	AreaTotalDm2     *int64
+	AreaPrivateDm2   *int64
+	AreaLandDm2      *int64
+	Bedrooms         *int32
+	ParkingSpots     *int32
+	SaleMode         string
+	SaleModeText     string
+	SourceUrl        string
+	Extra            []byte
+	FirstSeenOn      time.Time
+	LastSeenOn       time.Time
+	FromInitialLoad  bool
+	Status           string
+	MissingSince     *time.Time
+	RemovedOn        *time.Time
+	Hidden           bool
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
 
 type ProbeRequest struct {
 	ID          int64

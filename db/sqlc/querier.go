@@ -11,9 +11,24 @@ import (
 
 type Querier interface {
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
+	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
 	GetLastProbeBlock(ctx context.Context) (time.Time, error)
+	InsertEvents(ctx context.Context, arg []InsertEventsParams) (int64, error)
+	InsertHistory(ctx context.Context, arg []InsertHistoryParams) (int64, error)
+	InsertListings(ctx context.Context, arg []InsertListingsParams) (int64, error)
+	ListCitiesByUF(ctx context.Context, uf string) ([]City, error)
+	ListListingIDs(ctx context.Context, ids []string) ([]ListListingIDsRow, error)
+	ListListingsByCaixaID(ctx context.Context, ids []string) ([]Listing, error)
+	ListListingsInUF(ctx context.Context, uf string) ([]Listing, error)
 	ListProbeRequests(ctx context.Context) ([]ProbeRequest, error)
 	ListProbedUFs(ctx context.Context, arg ListProbedUFsParams) ([]string, error)
+	// Trava a UF até o fim da transação: worker, importador e admin nunca aplicam a mesma
+	// UF ao mesmo tempo.
+	LockUF(ctx context.Context, uf string) error
+	MarkSourceFileApplied(ctx context.Context, arg MarkSourceFileAppliedParams) (int64, error)
+	// Todos os imóveis presentes no arquivo, de uma vez só.
+	TouchListings(ctx context.Context, arg TouchListingsParams) error
+	UpdateListing(ctx context.Context, arg []UpdateListingParams) *UpdateListingBatchResults
 }
 
 var _ Querier = (*Queries)(nil)
