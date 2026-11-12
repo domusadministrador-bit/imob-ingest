@@ -48,6 +48,7 @@ func TestLoadReadsValues(t *testing.T) {
 		"SMTP_PASSWORD":          "segredo",
 		"MAIL_FROM":              "Robo <robo@exemplo.com>",
 		"ALERT_EMAIL_TO":         " a@exemplo.com, b@exemplo.com ,",
+		"ADMIN_PASSWORD":         "senha-do-admin",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +69,7 @@ func TestLoadReadsValues(t *testing.T) {
 	}
 	want.SMTPAddr, want.SMTPUser, want.SMTPPassword, want.MailFrom = "smtp.exemplo.com:587", "robo", "segredo", "Robo <robo@exemplo.com>"
 	want.AlertEmailTo = []string{"a@exemplo.com", "b@exemplo.com"}
+	want.AdminPassword = "senha-do-admin"
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load =\n%+v\nesperado\n%+v", cfg, want)
 	}

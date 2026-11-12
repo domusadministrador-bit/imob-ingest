@@ -4,6 +4,15 @@ import (
 	"context"
 	"net"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+
+	"imob/internal/caixa"
+	"imob/internal/catalog"
+	cataloghttp "imob/internal/catalog/http"
+	catalogjobs "imob/internal/catalog/jobs"
+	catalogpg "imob/internal/catalog/postgres"
 	"imob/internal/health"
 	"imob/internal/platform/clock"
 	"imob/internal/platform/db"
@@ -26,8 +35,14 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 	}
 	defer pool.Close()
 
+	admin, err := newAdmin(e, pool)
+	if err != nil {
+		e.log.Error("falha ao montar o admin", "erro", err)
+		return exitError
+	}
 	svc := services{
 		health: health.NewService(pool, clock.System{}),
+		admin:  admin,
 	}
 	handler, _ := newRouter(e.cfg, e.log, svc)
 
@@ -41,4 +56,24 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 		return exitError
 	}
 	return exitOK
+}
+
+// newAdmin monta o /admin. Com a coleta ligada, o "reprocessar" usa um cliente do River
+// só de inserção: a API enfileira e o worker executa.
+func newAdmin(e env, pool *pgxpool.Pool) (*cataloghttp.Handler, error) {
+	var retry *catalogjobs.Enqueuer
+	if e.cfg.CollectEnabled {
+		client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{Logger: e.log})
+		if err != nil {
+			return nil, err
+		}
+		retry = catalogjobs.NewEnqueuer(client)
+	}
+	a := catalog.NewAdmin(catalogpg.NewRepository(pool), caixa.UFs)
+	// Ponteiro nulo dentro de uma interface não é nulo: com a coleta desligada, passa nil
+	// direto, para o admin esconder o botão de reprocessar.
+	if retry == nil {
+		return cataloghttp.New(e.cfg.AdminPassword, a, nil, e.log, brasilia()), nil
+	}
+	return cataloghttp.New(e.cfg.AdminPassword, a, retry, e.log, brasilia()), nil
 }

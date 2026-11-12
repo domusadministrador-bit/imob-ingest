@@ -54,6 +54,9 @@ type Config struct {
 	// CollectHour e CollectMinute são a hora da coleta diária, no horário de Brasília.
 	CollectHour, CollectMinute int
 
+	// AdminPassword protege /admin. Vazia, o admin não existe.
+	AdminPassword string
+
 	// SMTP para os avisos à equipe. Sem SMTPAddr ou sem AlertEmailTo, os avisos vão só
 	// para o log.
 	SMTPAddr     string
@@ -78,6 +81,7 @@ func Load(getenv func(string) string) (Config, error) {
 		CollectEnabled: r.boolean("COLLECT_ENABLED", false),
 	}
 	cfg.CollectHour, cfg.CollectMinute = r.clock("COLLECT_AT", 4, 30)
+	cfg.AdminPassword = r.str("ADMIN_PASSWORD", "")
 	cfg.SMTPAddr = r.str("SMTP_ADDR", "")
 	cfg.SMTPUser = r.str("SMTP_USER", "")
 	cfg.SMTPPassword = r.str("SMTP_PASSWORD", "")

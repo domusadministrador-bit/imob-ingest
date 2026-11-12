@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	botinfohttp "imob/internal/botinfo/http"
+	cataloghttp "imob/internal/catalog/http"
 	"imob/internal/health"
 	healthhttp "imob/internal/health/http"
 	"imob/internal/platform/config"
@@ -17,6 +18,7 @@ import (
 // services são os casos de uso que as rotas usam, já montados.
 type services struct {
 	health *health.Service
+	admin  *cataloghttp.Handler // nulo no app openapi
 }
 
 // newRouter registra todas as rotas num lugar só. O `app api` serve o handler e o
@@ -30,6 +32,9 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 	healthHandler.Probes(mux)
 
 	botinfohttp.New(cfg.BotContact).Register(mux)
+	if svc.admin != nil {
+		svc.admin.Register(mux)
+	}
 
 	// O resto é a SPA. Os padrões mais específicos acima têm prioridade no ServeMux.
 	mux.Handle("GET /", webui.Handler(webui.FS()))

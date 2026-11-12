@@ -270,9 +270,9 @@ Prefixo `/api/v1`. O contrato real é o OpenAPI gerado.
 | Alertas | `GET/POST /saved-searches` · `PATCH/DELETE /saved-searches/{id}` · `GET /notifications` · `POST /notifications/read` |
 | Compartilhar | `POST /listings/{id}/share-links` · `DELETE /share-links/{id}` |
 | Medição | `POST /intent` |
-| Admin | `GET /admin/collection` · `POST /admin/collection/{uf}/retry` · `GET /admin/geo-quality` · `PATCH /admin/listings/{id}` |
+| Admin | `GET /admin/geo-quality` · `PATCH /admin/listings/{id}` (Etapa 2). A situação da coleta é uma página HTML fora da API (abaixo) |
 
-Fora da API: `GET /s/{token}`, `GET /healthz`, `GET /readyz`, `GET /robo`.
+Fora da API: `GET /s/{token}`, `GET /healthz`, `GET /readyz`, `GET /robo`, e o admin da coleta em HTML: `GET /admin` e `POST /admin/collection/{uf}/retry`, com a senha do navegador (`ADMIN_PASSWORD`; vazia, o admin não existe) e conferência de `Origin`. Na Etapa 4 o admin passa para trás do `is_staff`.
 
 Regras:
 

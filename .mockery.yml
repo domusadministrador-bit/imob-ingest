@@ -24,3 +24,4 @@ packages:
   imob/internal/health/jobs: {}
   imob/internal/catalog: {}
   imob/internal/catalog/jobs: {}
+  imob/internal/catalog/http: {}

@@ -12,6 +12,180 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const adminLastAppliedFiles = `-- name: AdminLastAppliedFiles :many
+SELECT uf, list_generated_on, rows FROM (
+    SELECT uf, list_generated_on, rows,
+           row_number() OVER (PARTITION BY uf ORDER BY list_generated_on DESC) AS n
+    FROM source_files WHERE applied_at IS NOT NULL
+) f
+WHERE n <= 2
+ORDER BY uf, list_generated_on DESC
+`
+
+type AdminLastAppliedFilesRow struct {
+	Uf              string
+	ListGeneratedOn time.Time
+	Rows            *int32
+}
+
+// Admin: os dois últimos arquivos aplicados de cada UF (o domínio decide se está truncado).
+func (q *Queries) AdminLastAppliedFiles(ctx context.Context) ([]AdminLastAppliedFilesRow, error) {
+	rows, err := q.db.Query(ctx, adminLastAppliedFiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminLastAppliedFilesRow{}
+	for rows.Next() {
+		var i AdminLastAppliedFilesRow
+		if err := rows.Scan(&i.Uf, &i.ListGeneratedOn, &i.Rows); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminLastRuns = `-- name: AdminLastRuns :many
+SELECT DISTINCT ON (uf) uf, started_at, status, error
+FROM collection_runs
+ORDER BY uf, started_at DESC
+`
+
+type AdminLastRunsRow struct {
+	Uf        string
+	StartedAt time.Time
+	Status    string
+	Error     *string
+}
+
+// Admin: a última tentativa de coleta de cada UF.
+func (q *Queries) AdminLastRuns(ctx context.Context) ([]AdminLastRunsRow, error) {
+	rows, err := q.db.Query(ctx, adminLastRuns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminLastRunsRow{}
+	for rows.Next() {
+		var i AdminLastRunsRow
+		if err := rows.Scan(
+			&i.Uf,
+			&i.StartedAt,
+			&i.Status,
+			&i.Error,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminListingCounts = `-- name: AdminListingCounts :many
+SELECT uf,
+       count(*) FILTER (WHERE status = 'active')::int AS active,
+       count(*) FILTER (WHERE status = 'missing')::int AS missing
+FROM listings
+GROUP BY uf
+`
+
+type AdminListingCountsRow struct {
+	Uf      string
+	Active  int32
+	Missing int32
+}
+
+// Admin: imóveis ativos e ausentes por UF.
+func (q *Queries) AdminListingCounts(ctx context.Context) ([]AdminListingCountsRow, error) {
+	rows, err := q.db.Query(ctx, adminListingCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminListingCountsRow{}
+	for rows.Next() {
+		var i AdminListingCountsRow
+		if err := rows.Scan(&i.Uf, &i.Active, &i.Missing); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminSaleModeCounts = `-- name: AdminSaleModeCounts :many
+SELECT sale_mode, count(*)::int AS listings
+FROM listings WHERE status = 'active'
+GROUP BY sale_mode ORDER BY listings DESC
+`
+
+type AdminSaleModeCountsRow struct {
+	SaleMode string
+	Listings int32
+}
+
+func (q *Queries) AdminSaleModeCounts(ctx context.Context) ([]AdminSaleModeCountsRow, error) {
+	rows, err := q.db.Query(ctx, adminSaleModeCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminSaleModeCountsRow{}
+	for rows.Next() {
+		var i AdminSaleModeCountsRow
+		if err := rows.Scan(&i.SaleMode, &i.Listings); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const adminUnknownSaleModes = `-- name: AdminUnknownSaleModes :many
+SELECT sale_mode_text, count(*)::int AS listings
+FROM listings WHERE sale_mode = 'other' AND status <> 'removed'
+GROUP BY sale_mode_text ORDER BY listings DESC
+`
+
+type AdminUnknownSaleModesRow struct {
+	SaleModeText string
+	Listings     int32
+}
+
+// Textos de modalidade que o leitor não conhece (seção 3.4 do doc 04).
+func (q *Queries) AdminUnknownSaleModes(ctx context.Context) ([]AdminUnknownSaleModesRow, error) {
+	rows, err := q.db.Query(ctx, adminUnknownSaleModes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminUnknownSaleModesRow{}
+	for rows.Next() {
+		var i AdminUnknownSaleModesRow
+		if err := rows.Scan(&i.SaleModeText, &i.Listings); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getLastAppliedFile = `-- name: GetLastAppliedFile :one
 SELECT list_generated_on, rows
 FROM source_files

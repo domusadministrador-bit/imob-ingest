@@ -10,6 +10,15 @@ import (
 )
 
 type Querier interface {
+	// Admin: os dois últimos arquivos aplicados de cada UF (o domínio decide se está truncado).
+	AdminLastAppliedFiles(ctx context.Context) ([]AdminLastAppliedFilesRow, error)
+	// Admin: a última tentativa de coleta de cada UF.
+	AdminLastRuns(ctx context.Context) ([]AdminLastRunsRow, error)
+	// Admin: imóveis ativos e ausentes por UF.
+	AdminListingCounts(ctx context.Context) ([]AdminListingCountsRow, error)
+	AdminSaleModeCounts(ctx context.Context) ([]AdminSaleModeCountsRow, error)
+	// Textos de modalidade que o leitor não conhece (seção 3.4 do doc 04).
+	AdminUnknownSaleModes(ctx context.Context) ([]AdminUnknownSaleModesRow, error)
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
 	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
 	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.

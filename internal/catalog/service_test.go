@@ -145,3 +145,32 @@ func TestImportStopsOnFirstError(t *testing.T) {
 		t.Errorf("registrados = %v; o mais antigo vem primeiro e o importador para no erro", registered)
 	}
 }
+
+func TestAdminOverview(t *testing.T) {
+	r := NewMockOverviewReader(t)
+	r.EXPECT().LastRuns(mock.Anything).Return(map[string]Run{"RJ": {Status: RunOK}, "SP": {Status: RunFailed, Error: "HTTP 502"}}, nil).Once()
+	r.EXPECT().LastAppliedFiles(mock.Anything).Return(map[string][]AppliedFile{
+		"RJ": {{ListDate: day(12), Rows: 100}, {ListDate: day(11), Rows: 300}}, "SP": {{ListDate: day(12), Rows: 10}}}, nil).Once()
+	r.EXPECT().ListingCounts(mock.Anything).Return(map[string]ListingCount{"RJ": {Active: 90, Missing: 10}}, nil).Once()
+	r.EXPECT().SaleModeCounts(mock.Anything).Return(nil, nil).Once()
+	r.EXPECT().UnknownSaleModes(mock.Anything).Return(nil, nil).Once()
+	a := NewAdmin(r, []string{"AC", "RJ", "SP"})
+
+	ov, err := a.Overview(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ov.UFs) != 3 || ov.UFs[0].UF != "AC" || ov.UFs[0].LastRun != "" || ov.UFs[0].ListDate != nil {
+		t.Fatalf("UFs = %+v", ov.UFs)
+	}
+	rj, sp := ov.UFs[1], ov.UFs[2]
+	if !rj.Truncated || rj.Rows != 100 || rj.Active != 90 || rj.Missing != 10 {
+		t.Errorf("RJ = %+v; 100 contra 300 do arquivo anterior é truncado", rj)
+	}
+	if sp.Truncated || sp.LastError != "HTTP 502" {
+		t.Errorf("SP = %+v; com um arquivo só não há comparação", sp)
+	}
+	if !a.ValidUF("RJ") || a.ValidUF("XX") {
+		t.Error("ValidUF")
+	}
+}

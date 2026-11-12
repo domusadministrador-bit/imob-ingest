@@ -89,3 +89,38 @@ SELECT at FROM (
 ) blocks
 ORDER BY at DESC
 LIMIT 1;
+
+-- Admin: a última tentativa de coleta de cada UF.
+-- name: AdminLastRuns :many
+SELECT DISTINCT ON (uf) uf, started_at, status, error
+FROM collection_runs
+ORDER BY uf, started_at DESC;
+
+-- Admin: os dois últimos arquivos aplicados de cada UF (o domínio decide se está truncado).
+-- name: AdminLastAppliedFiles :many
+SELECT uf, list_generated_on, rows FROM (
+    SELECT uf, list_generated_on, rows,
+           row_number() OVER (PARTITION BY uf ORDER BY list_generated_on DESC) AS n
+    FROM source_files WHERE applied_at IS NOT NULL
+) f
+WHERE n <= 2
+ORDER BY uf, list_generated_on DESC;
+
+-- Admin: imóveis ativos e ausentes por UF.
+-- name: AdminListingCounts :many
+SELECT uf,
+       count(*) FILTER (WHERE status = 'active')::int AS active,
+       count(*) FILTER (WHERE status = 'missing')::int AS missing
+FROM listings
+GROUP BY uf;
+
+-- name: AdminSaleModeCounts :many
+SELECT sale_mode, count(*)::int AS listings
+FROM listings WHERE status = 'active'
+GROUP BY sale_mode ORDER BY listings DESC;
+
+-- Textos de modalidade que o leitor não conhece (seção 3.4 do doc 04).
+-- name: AdminUnknownSaleModes :many
+SELECT sale_mode_text, count(*)::int AS listings
+FROM listings WHERE sale_mode = 'other' AND status <> 'removed'
+GROUP BY sale_mode_text ORDER BY listings DESC;
