@@ -17,6 +17,21 @@ type City struct {
 	Name     string
 }
 
+type CollectionRun struct {
+	ID              int64
+	Uf              string
+	StartedAt       time.Time
+	FinishedAt      *time.Time
+	Status          string
+	HttpStatus      *int32
+	Bytes           *int64
+	FileSha256      *string
+	ListGeneratedOn *time.Time
+	Rows            *int32
+	Error           *string
+	IsInitialLoad   bool
+}
+
 type Listing struct {
 	ID               pgtype.UUID
 	CaixaID          string

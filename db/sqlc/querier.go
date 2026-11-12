@@ -12,11 +12,15 @@ import (
 type Querier interface {
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
 	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
+	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
+	GetLastBlockAt(ctx context.Context) (time.Time, error)
 	GetLastProbeBlock(ctx context.Context) (time.Time, error)
+	InsertCollectionRun(ctx context.Context, arg InsertCollectionRunParams) error
 	InsertEvents(ctx context.Context, arg []InsertEventsParams) (int64, error)
 	InsertHistory(ctx context.Context, arg []InsertHistoryParams) (int64, error)
 	InsertListings(ctx context.Context, arg []InsertListingsParams) (int64, error)
 	ListCitiesByUF(ctx context.Context, uf string) ([]City, error)
+	ListCollectionRunsBetween(ctx context.Context, arg ListCollectionRunsBetweenParams) ([]CollectionRun, error)
 	ListListingIDs(ctx context.Context, ids []string) ([]ListListingIDsRow, error)
 	ListListingsByCaixaID(ctx context.Context, ids []string) ([]Listing, error)
 	ListListingsInUF(ctx context.Context, uf string) ([]Listing, error)

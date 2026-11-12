@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"imob/internal/caixa"
 	caixahttp "imob/internal/caixa/http"
+	"imob/internal/catalog"
 	"imob/internal/probe"
 )
 
@@ -46,4 +49,30 @@ func errText(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// catalogFetcher liga a porta catalog.Fetcher ao pacote caixa.
+type catalogFetcher struct {
+	client    *http.Client
+	baseURL   string
+	userAgent string
+}
+
+func (f catalogFetcher) Fetch(ctx context.Context, uf string) catalog.FetchResult {
+	r := caixahttp.Fetch(ctx, f.client, f.baseURL, uf, f.userAgent)
+	result := catalog.FetchResult{HTTPStatus: r.HTTPStatus, Body: r.Body, Err: r.Err}
+	switch r.Outcome {
+	case caixa.OutcomeValid:
+		listDate, err := time.Parse(time.DateOnly, r.Meta.GeneratedOn)
+		if err != nil {
+			result.Outcome, result.Err = catalog.OutcomeFailed, fmt.Errorf("data de geração ilegível: %w", err)
+			break
+		}
+		result.Outcome, result.ListDate = catalog.OutcomeValid, listDate
+	case caixa.OutcomeBlocked:
+		result.Outcome = catalog.OutcomeBlocked
+	default:
+		result.Outcome = catalog.OutcomeFailed
+	}
+	return result
 }

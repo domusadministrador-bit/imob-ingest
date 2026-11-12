@@ -6,6 +6,7 @@ package catalog
 
 import (
 	"context"
+	"time"
 
 	mock "github.com/stretchr/testify/mock"
 )
@@ -44,6 +45,78 @@ type MockRawStore_Expecter struct {
 
 func (_m *MockRawStore) EXPECT() *MockRawStore_Expecter {
 	return &MockRawStore_Expecter{mock: &_m.Mock}
+}
+
+// CollectorBlockedUntil provides a mock function for the type MockRawStore
+func (_mock *MockRawStore) CollectorBlockedUntil(ctx context.Context, now time.Time) (time.Time, bool, error) {
+	ret := _mock.Called(ctx, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CollectorBlockedUntil")
+	}
+
+	var r0 time.Time
+	var r1 bool
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) (time.Time, bool, error)); ok {
+		return returnFunc(ctx, now)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time) time.Time); ok {
+		r0 = returnFunc(ctx, now)
+	} else {
+		r0 = ret.Get(0).(time.Time)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, time.Time) bool); ok {
+		r1 = returnFunc(ctx, now)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, time.Time) error); ok {
+		r2 = returnFunc(ctx, now)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockRawStore_CollectorBlockedUntil_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CollectorBlockedUntil'
+type MockRawStore_CollectorBlockedUntil_Call struct {
+	*mock.Call
+}
+
+// CollectorBlockedUntil is a helper method to define mock.On call
+//   - ctx context.Context
+//   - now time.Time
+func (_e *MockRawStore_Expecter) CollectorBlockedUntil(ctx any, now any) *MockRawStore_CollectorBlockedUntil_Call {
+	return &MockRawStore_CollectorBlockedUntil_Call{Call: _e.mock.On("CollectorBlockedUntil", ctx, now)}
+}
+
+func (_c *MockRawStore_CollectorBlockedUntil_Call) Run(run func(ctx context.Context, now time.Time)) *MockRawStore_CollectorBlockedUntil_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRawStore_CollectorBlockedUntil_Call) Return(until time.Time, blocked bool, err error) *MockRawStore_CollectorBlockedUntil_Call {
+	_c.Call.Return(until, blocked, err)
+	return _c
+}
+
+func (_c *MockRawStore_CollectorBlockedUntil_Call) RunAndReturn(run func(ctx context.Context, now time.Time) (time.Time, bool, error)) *MockRawStore_CollectorBlockedUntil_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // List provides a mock function for the type MockRawStore
@@ -172,6 +245,90 @@ func (_c *MockRawStore_Read_Call) Return(bytes []byte, err error) *MockRawStore_
 }
 
 func (_c *MockRawStore_Read_Call) RunAndReturn(run func(ctx context.Context, path string) ([]byte, error)) *MockRawStore_Read_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Save provides a mock function for the type MockRawStore
+func (_mock *MockRawStore) Save(ctx context.Context, uf string, listDate time.Time, body []byte) (SourceFile, bool, error) {
+	ret := _mock.Called(ctx, uf, listDate, body)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Save")
+	}
+
+	var r0 SourceFile
+	var r1 bool
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, []byte) (SourceFile, bool, error)); ok {
+		return returnFunc(ctx, uf, listDate, body)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, []byte) SourceFile); ok {
+		r0 = returnFunc(ctx, uf, listDate, body)
+	} else {
+		r0 = ret.Get(0).(SourceFile)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, []byte) bool); ok {
+		r1 = returnFunc(ctx, uf, listDate, body)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string, time.Time, []byte) error); ok {
+		r2 = returnFunc(ctx, uf, listDate, body)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockRawStore_Save_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Save'
+type MockRawStore_Save_Call struct {
+	*mock.Call
+}
+
+// Save is a helper method to define mock.On call
+//   - ctx context.Context
+//   - uf string
+//   - listDate time.Time
+//   - body []byte
+func (_e *MockRawStore_Expecter) Save(ctx any, uf any, listDate any, body any) *MockRawStore_Save_Call {
+	return &MockRawStore_Save_Call{Call: _e.mock.On("Save", ctx, uf, listDate, body)}
+}
+
+func (_c *MockRawStore_Save_Call) Run(run func(ctx context.Context, uf string, listDate time.Time, body []byte)) *MockRawStore_Save_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		var arg3 []byte
+		if args[3] != nil {
+			arg3 = args[3].([]byte)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRawStore_Save_Call) Return(f SourceFile, created bool, err error) *MockRawStore_Save_Call {
+	_c.Call.Return(f, created, err)
+	return _c
+}
+
+func (_c *MockRawStore_Save_Call) RunAndReturn(run func(ctx context.Context, uf string, listDate time.Time, body []byte) (SourceFile, bool, error)) *MockRawStore_Save_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -748,6 +905,676 @@ func (_c *MockUFTx_Save_Call) Return(err error) *MockUFTx_Save_Call {
 }
 
 func (_c *MockUFTx_Save_Call) RunAndReturn(run func(ctx context.Context, file FileInfo, ch Changes) error) *MockUFTx_Save_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewMockFetcher creates a new instance of MockFetcher. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewMockFetcher(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *MockFetcher {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &MockFetcher{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// MockFetcher is an autogenerated mock type for the Fetcher type
+type MockFetcher struct {
+	mock.Mock
+}
+
+type MockFetcher_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *MockFetcher) EXPECT() *MockFetcher_Expecter {
+	return &MockFetcher_Expecter{mock: &_m.Mock}
+}
+
+// Fetch provides a mock function for the type MockFetcher
+func (_mock *MockFetcher) Fetch(ctx context.Context, uf string) FetchResult {
+	ret := _mock.Called(ctx, uf)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Fetch")
+	}
+
+	var r0 FetchResult
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) FetchResult); ok {
+		r0 = returnFunc(ctx, uf)
+	} else {
+		r0 = ret.Get(0).(FetchResult)
+	}
+	return r0
+}
+
+// MockFetcher_Fetch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Fetch'
+type MockFetcher_Fetch_Call struct {
+	*mock.Call
+}
+
+// Fetch is a helper method to define mock.On call
+//   - ctx context.Context
+//   - uf string
+func (_e *MockFetcher_Expecter) Fetch(ctx any, uf any) *MockFetcher_Fetch_Call {
+	return &MockFetcher_Fetch_Call{Call: _e.mock.On("Fetch", ctx, uf)}
+}
+
+func (_c *MockFetcher_Fetch_Call) Run(run func(ctx context.Context, uf string)) *MockFetcher_Fetch_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockFetcher_Fetch_Call) Return(fetchResult FetchResult) *MockFetcher_Fetch_Call {
+	_c.Call.Return(fetchResult)
+	return _c
+}
+
+func (_c *MockFetcher_Fetch_Call) RunAndReturn(run func(ctx context.Context, uf string) FetchResult) *MockFetcher_Fetch_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewMockRunRepository creates a new instance of MockRunRepository. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewMockRunRepository(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *MockRunRepository {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &MockRunRepository{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// MockRunRepository is an autogenerated mock type for the RunRepository type
+type MockRunRepository struct {
+	mock.Mock
+}
+
+type MockRunRepository_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *MockRunRepository) EXPECT() *MockRunRepository_Expecter {
+	return &MockRunRepository_Expecter{mock: &_m.Mock}
+}
+
+// LastBlockAt provides a mock function for the type MockRunRepository
+func (_mock *MockRunRepository) LastBlockAt(ctx context.Context) (time.Time, bool, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LastBlockAt")
+	}
+
+	var r0 time.Time
+	var r1 bool
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (time.Time, bool, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) time.Time); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(time.Time)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) bool); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context) error); ok {
+		r2 = returnFunc(ctx)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockRunRepository_LastBlockAt_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LastBlockAt'
+type MockRunRepository_LastBlockAt_Call struct {
+	*mock.Call
+}
+
+// LastBlockAt is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockRunRepository_Expecter) LastBlockAt(ctx any) *MockRunRepository_LastBlockAt_Call {
+	return &MockRunRepository_LastBlockAt_Call{Call: _e.mock.On("LastBlockAt", ctx)}
+}
+
+func (_c *MockRunRepository_LastBlockAt_Call) Run(run func(ctx context.Context)) *MockRunRepository_LastBlockAt_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRunRepository_LastBlockAt_Call) Return(at time.Time, found bool, err error) *MockRunRepository_LastBlockAt_Call {
+	_c.Call.Return(at, found, err)
+	return _c
+}
+
+func (_c *MockRunRepository_LastBlockAt_Call) RunAndReturn(run func(ctx context.Context) (time.Time, bool, error)) *MockRunRepository_LastBlockAt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RecordRun provides a mock function for the type MockRunRepository
+func (_mock *MockRunRepository) RecordRun(ctx context.Context, r Run) error {
+	ret := _mock.Called(ctx, r)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordRun")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, Run) error); ok {
+		r0 = returnFunc(ctx, r)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRunRepository_RecordRun_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordRun'
+type MockRunRepository_RecordRun_Call struct {
+	*mock.Call
+}
+
+// RecordRun is a helper method to define mock.On call
+//   - ctx context.Context
+//   - r Run
+func (_e *MockRunRepository_Expecter) RecordRun(ctx any, r any) *MockRunRepository_RecordRun_Call {
+	return &MockRunRepository_RecordRun_Call{Call: _e.mock.On("RecordRun", ctx, r)}
+}
+
+func (_c *MockRunRepository_RecordRun_Call) Run(run func(ctx context.Context, r Run)) *MockRunRepository_RecordRun_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 Run
+		if args[1] != nil {
+			arg1 = args[1].(Run)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRunRepository_RecordRun_Call) Return(err error) *MockRunRepository_RecordRun_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRunRepository_RecordRun_Call) RunAndReturn(run func(ctx context.Context, r Run) error) *MockRunRepository_RecordRun_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RunsBetween provides a mock function for the type MockRunRepository
+func (_mock *MockRunRepository) RunsBetween(ctx context.Context, uf string, from time.Time, to time.Time) ([]Run, error) {
+	ret := _mock.Called(ctx, uf, from, to)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RunsBetween")
+	}
+
+	var r0 []Run
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) ([]Run, error)); ok {
+		return returnFunc(ctx, uf, from, to)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Time, time.Time) []Run); ok {
+		r0 = returnFunc(ctx, uf, from, to)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]Run)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Time, time.Time) error); ok {
+		r1 = returnFunc(ctx, uf, from, to)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRunRepository_RunsBetween_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RunsBetween'
+type MockRunRepository_RunsBetween_Call struct {
+	*mock.Call
+}
+
+// RunsBetween is a helper method to define mock.On call
+//   - ctx context.Context
+//   - uf string
+//   - from time.Time
+//   - to time.Time
+func (_e *MockRunRepository_Expecter) RunsBetween(ctx any, uf any, from any, to any) *MockRunRepository_RunsBetween_Call {
+	return &MockRunRepository_RunsBetween_Call{Call: _e.mock.On("RunsBetween", ctx, uf, from, to)}
+}
+
+func (_c *MockRunRepository_RunsBetween_Call) Run(run func(ctx context.Context, uf string, from time.Time, to time.Time)) *MockRunRepository_RunsBetween_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 time.Time
+		if args[2] != nil {
+			arg2 = args[2].(time.Time)
+		}
+		var arg3 time.Time
+		if args[3] != nil {
+			arg3 = args[3].(time.Time)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRunRepository_RunsBetween_Call) Return(runs []Run, err error) *MockRunRepository_RunsBetween_Call {
+	_c.Call.Return(runs, err)
+	return _c
+}
+
+func (_c *MockRunRepository_RunsBetween_Call) RunAndReturn(run func(ctx context.Context, uf string, from time.Time, to time.Time) ([]Run, error)) *MockRunRepository_RunsBetween_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewMockNotifier creates a new instance of MockNotifier. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewMockNotifier(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *MockNotifier {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &MockNotifier{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// MockNotifier is an autogenerated mock type for the Notifier type
+type MockNotifier struct {
+	mock.Mock
+}
+
+type MockNotifier_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *MockNotifier) EXPECT() *MockNotifier_Expecter {
+	return &MockNotifier_Expecter{mock: &_m.Mock}
+}
+
+// Notify provides a mock function for the type MockNotifier
+func (_mock *MockNotifier) Notify(ctx context.Context, subject string, body string) error {
+	ret := _mock.Called(ctx, subject, body)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Notify")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, subject, body)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockNotifier_Notify_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Notify'
+type MockNotifier_Notify_Call struct {
+	*mock.Call
+}
+
+// Notify is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subject string
+//   - body string
+func (_e *MockNotifier_Expecter) Notify(ctx any, subject any, body any) *MockNotifier_Notify_Call {
+	return &MockNotifier_Notify_Call{Call: _e.mock.On("Notify", ctx, subject, body)}
+}
+
+func (_c *MockNotifier_Notify_Call) Run(run func(ctx context.Context, subject string, body string)) *MockNotifier_Notify_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockNotifier_Notify_Call) Return(err error) *MockNotifier_Notify_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockNotifier_Notify_Call) RunAndReturn(run func(ctx context.Context, subject string, body string) error) *MockNotifier_Notify_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewMockClock creates a new instance of MockClock. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewMockClock(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *MockClock {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &MockClock{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// MockClock is an autogenerated mock type for the Clock type
+type MockClock struct {
+	mock.Mock
+}
+
+type MockClock_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *MockClock) EXPECT() *MockClock_Expecter {
+	return &MockClock_Expecter{mock: &_m.Mock}
+}
+
+// Now provides a mock function for the type MockClock
+func (_mock *MockClock) Now() time.Time {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Now")
+	}
+
+	var r0 time.Time
+	if returnFunc, ok := ret.Get(0).(func() time.Time); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(time.Time)
+	}
+	return r0
+}
+
+// MockClock_Now_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Now'
+type MockClock_Now_Call struct {
+	*mock.Call
+}
+
+// Now is a helper method to define mock.On call
+func (_e *MockClock_Expecter) Now() *MockClock_Now_Call {
+	return &MockClock_Now_Call{Call: _e.mock.On("Now")}
+}
+
+func (_c *MockClock_Now_Call) Run(run func()) *MockClock_Now_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockClock_Now_Call) Return(time1 time.Time) *MockClock_Now_Call {
+	_c.Call.Return(time1)
+	return _c
+}
+
+func (_c *MockClock_Now_Call) RunAndReturn(run func() time.Time) *MockClock_Now_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Sleep provides a mock function for the type MockClock
+func (_mock *MockClock) Sleep(ctx context.Context, d time.Duration) error {
+	ret := _mock.Called(ctx, d)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Sleep")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Duration) error); ok {
+		r0 = returnFunc(ctx, d)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockClock_Sleep_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Sleep'
+type MockClock_Sleep_Call struct {
+	*mock.Call
+}
+
+// Sleep is a helper method to define mock.On call
+//   - ctx context.Context
+//   - d time.Duration
+func (_e *MockClock_Expecter) Sleep(ctx any, d any) *MockClock_Sleep_Call {
+	return &MockClock_Sleep_Call{Call: _e.mock.On("Sleep", ctx, d)}
+}
+
+func (_c *MockClock_Sleep_Call) Run(run func(ctx context.Context, d time.Duration)) *MockClock_Sleep_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Duration
+		if args[1] != nil {
+			arg1 = args[1].(time.Duration)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockClock_Sleep_Call) Return(err error) *MockClock_Sleep_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockClock_Sleep_Call) RunAndReturn(run func(ctx context.Context, d time.Duration) error) *MockClock_Sleep_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewMockFileApplier creates a new instance of MockFileApplier. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func NewMockFileApplier(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *MockFileApplier {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &MockFileApplier{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// MockFileApplier is an autogenerated mock type for the FileApplier type
+type MockFileApplier struct {
+	mock.Mock
+}
+
+type MockFileApplier_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *MockFileApplier) EXPECT() *MockFileApplier_Expecter {
+	return &MockFileApplier_Expecter{mock: &_m.Mock}
+}
+
+// ApplyFile provides a mock function for the type MockFileApplier
+func (_mock *MockFileApplier) ApplyFile(ctx context.Context, f SourceFile) (ApplyResult, error) {
+	ret := _mock.Called(ctx, f)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ApplyFile")
+	}
+
+	var r0 ApplyResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, SourceFile) (ApplyResult, error)); ok {
+		return returnFunc(ctx, f)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, SourceFile) ApplyResult); ok {
+		r0 = returnFunc(ctx, f)
+	} else {
+		r0 = ret.Get(0).(ApplyResult)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, SourceFile) error); ok {
+		r1 = returnFunc(ctx, f)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockFileApplier_ApplyFile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ApplyFile'
+type MockFileApplier_ApplyFile_Call struct {
+	*mock.Call
+}
+
+// ApplyFile is a helper method to define mock.On call
+//   - ctx context.Context
+//   - f SourceFile
+func (_e *MockFileApplier_Expecter) ApplyFile(ctx any, f any) *MockFileApplier_ApplyFile_Call {
+	return &MockFileApplier_ApplyFile_Call{Call: _e.mock.On("ApplyFile", ctx, f)}
+}
+
+func (_c *MockFileApplier_ApplyFile_Call) Run(run func(ctx context.Context, f SourceFile)) *MockFileApplier_ApplyFile_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 SourceFile
+		if args[1] != nil {
+			arg1 = args[1].(SourceFile)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockFileApplier_ApplyFile_Call) Return(applyResult ApplyResult, err error) *MockFileApplier_ApplyFile_Call {
+	_c.Call.Return(applyResult, err)
+	return _c
+}
+
+func (_c *MockFileApplier_ApplyFile_Call) RunAndReturn(run func(ctx context.Context, f SourceFile) (ApplyResult, error)) *MockFileApplier_ApplyFile_Call {
 	_c.Call.Return(run)
 	return _c
 }

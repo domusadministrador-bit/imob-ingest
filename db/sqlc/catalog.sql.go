@@ -32,6 +32,62 @@ func (q *Queries) GetLastAppliedFile(ctx context.Context, uf string) (GetLastApp
 	return i, err
 }
 
+const getLastBlockAt = `-- name: GetLastBlockAt :one
+SELECT at FROM (
+    SELECT started_at AS at FROM collection_runs WHERE status = 'blocked'
+    UNION ALL
+    SELECT requested_at FROM probe_requests WHERE blocked
+) blocks
+ORDER BY at DESC
+LIMIT 1
+`
+
+// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
+func (q *Queries) GetLastBlockAt(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, getLastBlockAt)
+	var at time.Time
+	err := row.Scan(&at)
+	return at, err
+}
+
+const insertCollectionRun = `-- name: InsertCollectionRun :exec
+INSERT INTO collection_runs (
+    uf, started_at, finished_at, status, http_status, bytes, file_sha256,
+    list_generated_on, rows, error, is_initial_load
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+`
+
+type InsertCollectionRunParams struct {
+	Uf              string
+	StartedAt       time.Time
+	FinishedAt      *time.Time
+	Status          string
+	HttpStatus      *int32
+	Bytes           *int64
+	FileSha256      *string
+	ListGeneratedOn *time.Time
+	Rows            *int32
+	Error           *string
+	IsInitialLoad   bool
+}
+
+func (q *Queries) InsertCollectionRun(ctx context.Context, arg InsertCollectionRunParams) error {
+	_, err := q.db.Exec(ctx, insertCollectionRun,
+		arg.Uf,
+		arg.StartedAt,
+		arg.FinishedAt,
+		arg.Status,
+		arg.HttpStatus,
+		arg.Bytes,
+		arg.FileSha256,
+		arg.ListGeneratedOn,
+		arg.Rows,
+		arg.Error,
+		arg.IsInitialLoad,
+	)
+	return err
+}
+
 type InsertEventsParams struct {
 	ListingID       pgtype.UUID
 	Kind            string
@@ -92,6 +148,51 @@ func (q *Queries) ListCitiesByUF(ctx context.Context, uf string) ([]City, error)
 	for rows.Next() {
 		var i City
 		if err := rows.Scan(&i.IbgeCode, &i.Uf, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCollectionRunsBetween = `-- name: ListCollectionRunsBetween :many
+SELECT id, uf, started_at, finished_at, status, http_status, bytes, file_sha256, list_generated_on, rows, error, is_initial_load FROM collection_runs
+WHERE uf = $1 AND started_at >= $2 AND started_at < $3
+ORDER BY started_at
+`
+
+type ListCollectionRunsBetweenParams struct {
+	Uf       string
+	FromTime time.Time
+	ToTime   time.Time
+}
+
+func (q *Queries) ListCollectionRunsBetween(ctx context.Context, arg ListCollectionRunsBetweenParams) ([]CollectionRun, error) {
+	rows, err := q.db.Query(ctx, listCollectionRunsBetween, arg.Uf, arg.FromTime, arg.ToTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CollectionRun{}
+	for rows.Next() {
+		var i CollectionRun
+		if err := rows.Scan(
+			&i.ID,
+			&i.Uf,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.Status,
+			&i.HttpStatus,
+			&i.Bytes,
+			&i.FileSha256,
+			&i.ListGeneratedOn,
+			&i.Rows,
+			&i.Error,
+			&i.IsInitialLoad,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

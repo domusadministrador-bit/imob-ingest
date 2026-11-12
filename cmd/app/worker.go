@@ -2,11 +2,20 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
+	"imob/internal/botinfo"
+	"imob/internal/caixa"
+	caixahttp "imob/internal/caixa/http"
+	"imob/internal/catalog"
+	catalogfiles "imob/internal/catalog/files"
+	catalogjobs "imob/internal/catalog/jobs"
+	catalogpg "imob/internal/catalog/postgres"
 	"imob/internal/health"
 	healthjobs "imob/internal/health/jobs"
 	"imob/internal/platform/clock"
@@ -16,7 +25,7 @@ import (
 func workerCommand() command {
 	return command{
 		name:    "worker",
-		summary: "executa as tarefas da fila (River)",
+		summary: "executa as tarefas da fila (River); coleta a lista só com COLLECT_ENABLED=true",
 		run:     runWorker,
 	}
 }
@@ -31,11 +40,30 @@ func runWorker(ctx context.Context, e env, _ []string) int {
 
 	workers := river.NewWorkers()
 	river.AddWorker(workers, healthjobs.NewHeartbeatWorker(health.NewService(pool, clock.System{}), e.log))
+	periodic := []*river.PeriodicJob{healthjobs.Periodic(e.cfg.HeartbeatEvery)}
+	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}}
+
+	if e.cfg.CollectEnabled {
+		collector, err := newCollector(e, pool, caixa.BaseURL)
+		if err != nil {
+			e.log.Error("coleta ligada, mas não foi possível montá-la", "erro", err)
+			return exitError
+		}
+		river.AddWorker(workers, catalogjobs.NewCollectDailyWorker(collector, e.log))
+		river.AddWorker(workers, catalogjobs.NewCollectUFWorker(collector, e.log))
+		periodic = append(periodic, catalogjobs.PeriodicDaily(catalogjobs.DailyAt{
+			Hour: e.cfg.CollectHour, Minute: e.cfg.CollectMinute, Loc: brasilia()}))
+		queues[catalogjobs.Queue] = river.QueueConfig{MaxWorkers: 1}
+		e.log.Info("coleta diária ligada", "hora", time.Date(0, 1, 1, e.cfg.CollectHour, e.cfg.CollectMinute, 0, 0, time.UTC).Format("15:04"),
+			"pasta", e.cfg.DataDir)
+	} else {
+		e.log.Info("coleta diária desligada (COLLECT_ENABLED=false)")
+	}
 
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
-		Queues:       map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
+		Queues:       queues,
 		Workers:      workers,
-		PeriodicJobs: []*river.PeriodicJob{healthjobs.Periodic(e.cfg.HeartbeatEvery)},
+		PeriodicJobs: periodic,
 		Logger:       e.log,
 	})
 	if err != nil {
@@ -57,4 +85,35 @@ func runWorker(ctx context.Context, e env, _ []string) int {
 		return exitError
 	}
 	return exitOK
+}
+
+// newCollector monta a coleta diária. baseURL vem à parte só para os testes apontarem
+// para um servidor local; fora deles, é sempre caixa.BaseURL, sem variável de ambiente.
+func newCollector(e env, pool *pgxpool.Pool, baseURL string) (*catalog.Collector, error) {
+	bot, err := botinfo.New(e.cfg.BotContact, e.cfg.BotInfoURL)
+	if err != nil {
+		return nil, err
+	}
+	raw := catalogfiles.New(e.cfg.DataDir)
+	repo := catalogpg.NewRepository(pool)
+	fetcher := catalogFetcher{client: caixahttp.NewHTTPClient(), baseURL: baseURL, userAgent: bot.UserAgent()}
+	return catalog.NewCollector(catalog.NewService(raw, repo), fetcher, raw, repo, repo, logNotifier{e.log},
+		clock.System{}, caixa.UFs, brasilia()), nil
+}
+
+// logNotifier só registra o aviso no log; o envio por e-mail entra quando houver SMTP.
+type logNotifier struct{ log *slog.Logger }
+
+func (n logNotifier) Notify(_ context.Context, subject, body string) error {
+	n.log.Warn("aviso à equipe", "assunto", subject, "texto", body)
+	return nil
+}
+
+// brasilia é o fuso do "dia" de coleta. O binário embute o banco de fusos (main.go).
+func brasilia() *time.Location {
+	loc, err := time.LoadLocation("America/Sao_Paulo")
+	if err != nil {
+		panic(err) // time/tzdata está embutido: sem o fuso, o binário foi montado errado
+	}
+	return loc
 }

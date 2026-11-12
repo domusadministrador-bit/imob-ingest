@@ -23,7 +23,8 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Env != EnvDevelopment || cfg.HTTPAddr != ":8080" || cfg.DatabaseURL != DefaultDatabaseURL {
 		t.Errorf("padrões inesperados: %+v", cfg)
 	}
-	if cfg.LogLevel != slog.LevelInfo || cfg.HeartbeatEvery != 5*time.Minute || cfg.DataDir != "dados/bruto" {
+	if cfg.LogLevel != slog.LevelInfo || cfg.HeartbeatEvery != 5*time.Minute || cfg.DataDir != "dados/bruto" ||
+		cfg.CollectEnabled || cfg.CollectHour != 4 || cfg.CollectMinute != 30 {
 		t.Errorf("padrões inesperados: %+v", cfg)
 	}
 }
@@ -39,6 +40,8 @@ func TestLoadReadsValues(t *testing.T) {
 		"PROBE_SOURCE_IP":        "203.0.113.7",
 		"WORKER_HEARTBEAT_EVERY": "2m",
 		"DATA_DIR":               "/dados/bruto",
+		"COLLECT_ENABLED":        "true",
+		"COLLECT_AT":             "05:15",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +56,9 @@ func TestLoadReadsValues(t *testing.T) {
 		ProbeSourceIP:  "203.0.113.7",
 		HeartbeatEvery: 2 * time.Minute,
 		DataDir:        "/dados/bruto",
+		CollectEnabled: true,
+		CollectHour:    5,
+		CollectMinute:  15,
 	}
 	if cfg != want {
 		t.Errorf("Load =\n%+v\nesperado\n%+v", cfg, want)
@@ -74,6 +80,9 @@ func TestLoadRejectsInvalid(t *testing.T) {
 		"contato só com espaços":     {map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://db/x", "BOT_CONTACT": "   "}, "BOT_CONTACT"},
 		"banco com URL malformada":   {map[string]string{"DATABASE_URL": "postgres://%zz"}, "DATABASE_URL"},
 		"IP de origem inválido":      {map[string]string{"PROBE_SOURCE_IP": "meu-servidor"}, "PROBE_SOURCE_IP"},
+		"coleta sem contato":         {map[string]string{"COLLECT_ENABLED": "true"}, "BOT_CONTACT"},
+		"coleta ligada ilegível":     {map[string]string{"COLLECT_ENABLED": "talvez"}, "COLLECT_ENABLED"},
+		"hora da coleta ilegível":    {map[string]string{"COLLECT_AT": "4h30"}, "COLLECT_AT"},
 		"vários erros de uma só vez": {map[string]string{"APP_ENV": "x", "LOG_LEVEL": "y"}, "LOG_LEVEL"},
 	}
 	for name, c := range cases {

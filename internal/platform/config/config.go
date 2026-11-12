@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -46,6 +47,12 @@ type Config struct {
 
 	// DataDir é a pasta dos arquivos brutos da lista (dados/bruto). Nunca é apagada.
 	DataDir string
+
+	// CollectEnabled liga a coleta diária no worker. Desligada por padrão: só o servidor
+	// escolhido no teste de viabilidade liga.
+	CollectEnabled bool
+	// CollectHour e CollectMinute são a hora da coleta diária, no horário de Brasília.
+	CollectHour, CollectMinute int
 }
 
 // Load lê e valida a configuração. getenv costuma ser os.Getenv; nos testes, um mapa.
@@ -60,7 +67,9 @@ func Load(getenv func(string) string) (Config, error) {
 		ProbeSourceIP:  r.str("PROBE_SOURCE_IP", ""),
 		HeartbeatEvery: r.duration("WORKER_HEARTBEAT_EVERY", 5*time.Minute),
 		DataDir:        r.str("DATA_DIR", "dados/bruto"),
+		CollectEnabled: r.boolean("COLLECT_ENABLED", false),
 	}
+	cfg.CollectHour, cfg.CollectMinute = r.clock("COLLECT_AT", 4, 30)
 	cfg.LogLevel = r.level("LOG_LEVEL", slog.LevelInfo)
 	rawDatabaseURL := r.str("DATABASE_URL", "")
 	cfg.DatabaseURL = rawDatabaseURL
@@ -86,6 +95,9 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if cfg.HeartbeatEvery < time.Minute {
 		r.fail("WORKER_HEARTBEAT_EVERY não pode ser menor que 1m")
+	}
+	if cfg.CollectEnabled && cfg.BotContact == "" {
+		r.fail("COLLECT_ENABLED exige BOT_CONTACT: o robô precisa se identificar")
 	}
 	if cfg.Env == EnvProduction {
 		if rawDatabaseURL == "" {
@@ -136,6 +148,33 @@ func (r *reader) duration(name string, def time.Duration) time.Duration {
 		return def
 	}
 	return d
+}
+
+func (r *reader) boolean(name string, def bool) bool {
+	raw := r.str(name, "")
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.ParseBool(raw)
+	if err != nil {
+		r.fail("%s deve ser true ou false, veio %q", name, raw)
+		return def
+	}
+	return v
+}
+
+// clock lê uma hora no formato HH:MM.
+func (r *reader) clock(name string, defHour, defMinute int) (int, int) {
+	raw := r.str(name, "")
+	if raw == "" {
+		return defHour, defMinute
+	}
+	t, err := time.Parse("15:04", raw)
+	if err != nil {
+		r.fail("%s deve estar no formato HH:MM, veio %q", name, raw)
+		return defHour, defMinute
+	}
+	return t.Hour(), t.Minute()
 }
 
 func (r *reader) level(name string, def slog.Level) slog.Level {

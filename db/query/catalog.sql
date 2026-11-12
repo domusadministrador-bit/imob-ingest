@@ -68,3 +68,24 @@ WHERE sha256 = $1;
 INSERT INTO source_files (sha256, uf, list_generated_on, path, bytes, collected_at)
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (sha256) DO NOTHING;
+
+-- name: InsertCollectionRun :exec
+INSERT INTO collection_runs (
+    uf, started_at, finished_at, status, http_status, bytes, file_sha256,
+    list_generated_on, rows, error, is_initial_load
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+
+-- name: ListCollectionRunsBetween :many
+SELECT * FROM collection_runs
+WHERE uf = $1 AND started_at >= sqlc.arg(from_time) AND started_at < sqlc.arg(to_time)
+ORDER BY started_at;
+
+-- Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
+-- name: GetLastBlockAt :one
+SELECT at FROM (
+    SELECT started_at AS at FROM collection_runs WHERE status = 'blocked'
+    UNION ALL
+    SELECT requested_at FROM probe_requests WHERE blocked
+) blocks
+ORDER BY at DESC
+LIMIT 1;

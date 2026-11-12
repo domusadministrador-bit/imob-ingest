@@ -286,9 +286,9 @@ Regras:
 
 | Tarefa | Quando | O que faz |
 | --- | --- | --- |
-| `collect_uf` | Diária, 27 em sequência com intervalo | Baixa, valida, guarda o arquivo, enfileira `diff_uf` |
-| `diff_uf` | Após coleta com arquivo novo | Compara com o estado atual; grava histórico e eventos |
-| `geocode_enqueue` | Após `diff_uf` | Cria tarefas para imóveis novos ou com endereço alterado |
+| `collect_daily` | Diária, às 04:30 de Brasília, só com `COLLECT_ENABLED` | Para cada UF, em sequência e com intervalo: baixa, valida, guarda o arquivo e aplica ao catálogo (compara com o estado atual; grava histórico e eventos) |
+| `collect_uf` | Pelo "reprocessar" do admin | O mesmo, para uma UF, respeitando o limite de tentativas do dia |
+| `geocode_enqueue` | Após a aplicação de um arquivo | Cria tarefas para imóveis novos ou com endereço alterado |
 | `geocode_apply` | Periódica | Aplica os resultados em `listings` |
 | `layers_cross` | Após `geocode_apply` | Cruza os pontos com as camadas oficiais |
 | `buildings_build` | Diária | Recalcula o Radar do Prédio |
@@ -296,13 +296,13 @@ Regras:
 | `clock_build` | Diária | Sobrevivência, preço de saída, risco de esperar, ondas |
 | `sheet_build` | Após qualquer um dos anteriores ou mudança de regras | Recalcula a ficha |
 | `map_snapshot` | Após as coletas | Gera o GeoJSON do mapa |
-| `notify_changes` | Após `diff_uf` | Avisos para imóveis salvos, incluindo preço-alvo atingido |
+| `notify_changes` | Após a aplicação de um arquivo | Avisos para imóveis salvos, incluindo preço-alvo atingido |
 | `saved_search_run` | Diária | Avisos de imóveis novos por busca salva |
 | `daily_digest` | Diária, de manhã | Um e-mail por usuário |
 | `backup` | Diária | `pg_dump` e arquivos brutos para armazenamento externo |
 | `restore_check` | Semanal | Restaura o último backup num banco temporário |
 
-Todas as tarefas que tocam a Caixa passam por um **disjuntor**: ao detectar bloqueio, ele abre por 24 horas, nenhuma coleta roda e o admin mostra o alerta.
+Todas as tarefas que tocam a Caixa passam por um **disjuntor**: ao detectar bloqueio, ele abre por 24 horas, nenhuma coleta roda e o admin mostra o alerta. Ele considera os bloqueios da coleta (`collection_runs`), do probe (`probe_requests`) e do coletor mínimo (`bloqueado-ate.txt`), porque todos saem do mesmo IP. As duas tarefas ficam na fila `caixa`, com um trabalhador só, uma tentativa no River (as repetições são do caso de uso) e cancelamento diante de bloqueio.
 
 ## 8. Implantação
 
