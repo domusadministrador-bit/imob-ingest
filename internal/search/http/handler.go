@@ -119,6 +119,7 @@ type Listing struct {
 	IsNew            bool      `json:"is_new" doc:"Entrou na lista nos últimos 7 dias"`
 	PriceDropped     bool      `json:"price_dropped" doc:"O preço caiu nos últimos 7 dias"`
 	Location         *Location `json:"location,omitempty" doc:"Nulo enquanto o imóvel não foi localizado"`
+	SourceURL        string    `json:"source_url" doc:"Anúncio oficial na Caixa"`
 }
 
 type listingsOutput struct {
@@ -267,7 +268,7 @@ func toListing(s search.Summary) Listing {
 		PriceCents: s.PriceCents, AppraisalCents: s.AppraisalCents, DiscountBP: s.DiscountBP,
 		AcceptsFinancing: s.AcceptsFinancing, PropertyType: s.PropertyType, SaleMode: s.SaleMode,
 		Bedrooms: s.Bedrooms, ParkingSpots: s.ParkingSpots, FirstSeenOn: s.FirstSeenOn.Format(time.DateOnly),
-		IsNew: s.IsNew, PriceDropped: s.PriceDropped}
+		IsNew: s.IsNew, PriceDropped: s.PriceDropped, SourceURL: s.SourceURL}
 	if s.AreaDM2 != nil {
 		m2 := float64(*s.AreaDM2) / 100
 		l.AreaM2 = &m2

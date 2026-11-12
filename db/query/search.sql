@@ -6,7 +6,7 @@
 SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
        l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing, l.property_type,
        l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots, l.sale_mode,
-       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m,
+       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.source_url,
        EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
                AND e.list_generated_on >= sqlc.arg(recent_since)::date) AS price_dropped
 FROM listings l
@@ -34,7 +34,7 @@ LIMIT sqlc.arg(page_size);
 SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
        l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing, l.property_type,
        l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots, l.sale_mode,
-       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m,
+       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.source_url,
        EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
                AND e.list_generated_on >= sqlc.arg(recent_since)::date) AS price_dropped
 FROM listings l
@@ -62,7 +62,7 @@ LIMIT sqlc.arg(page_size);
 SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
        l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing, l.property_type,
        l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots, l.sale_mode,
-       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m,
+       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.source_url,
        EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
                AND e.list_generated_on >= sqlc.arg(recent_since)::date) AS price_dropped
 FROM listings l

@@ -34,6 +34,7 @@ type Row struct {
 	Precision        string
 	RadiusM          *int32
 	PriceDropped     bool
+	SourceURL        string // anúncio na Caixa ("Ver na Caixa")
 }
 
 // Location é onde o imóvel fica, com a precisão declarada.

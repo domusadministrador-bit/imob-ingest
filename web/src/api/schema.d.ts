@@ -181,6 +181,8 @@ export interface components {
             property_type: "house" | "apartment" | "land" | "commercial" | "other";
             /** @enum {string} */
             sale_mode: "direct_online" | "online" | "sfi_auction" | "open_bid" | "other";
+            /** @description Anúncio oficial na Caixa */
+            source_url: string;
             uf: string;
         };
         ListingsOutputBody: {

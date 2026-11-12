@@ -210,6 +210,10 @@
             ],
             "type": "string"
           },
+          "source_url": {
+            "description": "Anúncio oficial na Caixa",
+            "type": "string"
+          },
           "uf": {
             "type": "string"
           }
@@ -228,7 +232,8 @@
           "sale_mode",
           "first_seen_on",
           "is_new",
-          "price_dropped"
+          "price_dropped",
+          "source_url"
         ],
         "type": "object"
       },

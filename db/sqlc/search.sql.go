@@ -29,7 +29,7 @@ const searchCheapest = `-- name: SearchCheapest :many
 SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
        l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing, l.property_type,
        l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots, l.sale_mode,
-       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m,
+       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.source_url,
        EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
                AND e.list_generated_on >= $1::date) AS price_dropped
 FROM listings l
@@ -102,6 +102,7 @@ type SearchCheapestRow struct {
 	Lon              *float64
 	GeoPrecision     string
 	GeoRadiusM       *int32
+	SourceUrl        string
 	PriceDropped     bool
 }
 
@@ -160,6 +161,7 @@ func (q *Queries) SearchCheapest(ctx context.Context, arg SearchCheapestParams) 
 			&i.Lon,
 			&i.GeoPrecision,
 			&i.GeoRadiusM,
+			&i.SourceUrl,
 			&i.PriceDropped,
 		); err != nil {
 			return nil, err
@@ -176,7 +178,7 @@ const searchDiscount = `-- name: SearchDiscount :many
 SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
        l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing, l.property_type,
        l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots, l.sale_mode,
-       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m,
+       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.source_url,
        EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
                AND e.list_generated_on >= $1::date) AS price_dropped
 FROM listings l
@@ -249,6 +251,7 @@ type SearchDiscountRow struct {
 	Lon              *float64
 	GeoPrecision     string
 	GeoRadiusM       *int32
+	SourceUrl        string
 	PriceDropped     bool
 }
 
@@ -307,6 +310,7 @@ func (q *Queries) SearchDiscount(ctx context.Context, arg SearchDiscountParams) 
 			&i.Lon,
 			&i.GeoPrecision,
 			&i.GeoRadiusM,
+			&i.SourceUrl,
 			&i.PriceDropped,
 		); err != nil {
 			return nil, err
@@ -478,7 +482,7 @@ const searchRecent = `-- name: SearchRecent :many
 SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
        l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing, l.property_type,
        l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots, l.sale_mode,
-       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m,
+       l.first_seen_on, l.from_initial_load, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.source_url,
        EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
                AND e.list_generated_on >= $1::date) AS price_dropped
 FROM listings l
@@ -551,6 +555,7 @@ type SearchRecentRow struct {
 	Lon              *float64
 	GeoPrecision     string
 	GeoRadiusM       *int32
+	SourceUrl        string
 	PriceDropped     bool
 }
 
@@ -612,6 +617,7 @@ func (q *Queries) SearchRecent(ctx context.Context, arg SearchRecentParams) ([]S
 			&i.Lon,
 			&i.GeoPrecision,
 			&i.GeoRadiusM,
+			&i.SourceUrl,
 			&i.PriceDropped,
 		); err != nil {
 			return nil, err

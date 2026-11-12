@@ -112,7 +112,7 @@ func (r *Reader) Search(ctx context.Context, f search.Filter, sort search.Sort, 
 			AreaLandDM2: row.AreaLandDm2, Bedrooms: row.Bedrooms, ParkingSpots: row.ParkingSpots,
 			SaleMode: row.SaleMode, FirstSeenOn: row.FirstSeenOn, FromInitialLoad: row.FromInitialLoad,
 			Lat: row.Lat, Lon: row.Lon, Precision: row.GeoPrecision, RadiusM: row.GeoRadiusM,
-			PriceDropped: row.PriceDropped}
+			PriceDropped: row.PriceDropped, SourceURL: row.SourceUrl}
 	}
 	return out, nil
 }
