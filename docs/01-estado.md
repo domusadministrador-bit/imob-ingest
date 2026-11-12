@@ -36,7 +36,7 @@ Etapa 0 no ramo `etapa-0` (já no GitHub, `vitortizi/imob`). Etapa 1 no ramo `et
 - **SPA** (`web/`): uma página que mostra a resposta de `/api/v1/health`; embutida no binário por `make build`.
 - **Docker Compose:** `docker compose up` sobe `db`, `migrate`, `api`, `worker` e `mailpit`; o `probe` fica num perfil à parte. Conferido num clone limpo, sem `.env`, com `make smoke`.
 - **Testes:** `make ci` roda gofmt, go vet, a conferência do código gerado, os testes Go (com Postgres real em contêiner e o teste de arquitetura), tsc, vitest e o build do front.
-- Integração contínua em `.github/workflows/ci.yml`: roda em push para `main` e em pull request.
+- Integração contínua em `.github/workflows/ci.yml`: só manual (aba Actions → ci → Run workflow), para não gastar minutos do GitHub Actions. No dia a dia, `make ci` local.
 
 ## Próximo passo
 
