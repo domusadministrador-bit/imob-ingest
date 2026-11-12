@@ -17,6 +17,8 @@ import (
 	"imob/internal/platform/clock"
 	"imob/internal/platform/db"
 	"imob/internal/platform/httpx"
+	"imob/internal/search"
+	searchpg "imob/internal/search/postgres"
 )
 
 func apiCommand() command {
@@ -42,6 +44,7 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 	}
 	svc := services{
 		health: health.NewService(pool, clock.System{}),
+		search: search.NewService(searchpg.NewReader(pool)),
 		admin:  admin,
 	}
 	handler, _ := newRouter(e.cfg, e.log, svc)

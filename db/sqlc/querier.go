@@ -27,6 +27,8 @@ type Querier interface {
 	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
 	GetLastBlockAt(ctx context.Context) (time.Time, error)
 	GetLastProbeBlock(ctx context.Context) (time.Time, error)
+	// Data da lista mais recente já aplicada: vai no rodapé de toda tela.
+	GetLatestListDate(ctx context.Context) (time.Time, error)
 	InsertCollectionRun(ctx context.Context, arg InsertCollectionRunParams) error
 	InsertEvents(ctx context.Context, arg []InsertEventsParams) (int64, error)
 	InsertHistory(ctx context.Context, arg []InsertHistoryParams) (int64, error)
@@ -48,6 +50,17 @@ type Querier interface {
 	MarkSourceFileApplied(ctx context.Context, arg MarkSourceFileAppliedParams) (int64, error)
 	RegisterSourceFile(ctx context.Context, arg RegisterSourceFileParams) error
 	RequeueStuckGeocodeJobs(ctx context.Context, updatedAt time.Time) (int64, error)
+	SearchCheapest(ctx context.Context, arg SearchCheapestParams) ([]SearchCheapestRow, error)
+	SearchDiscount(ctx context.Context, arg SearchDiscountParams) ([]SearchDiscountRow, error)
+	// Pontos do mapa: os mesmos filtros, só imóveis com localização.
+	SearchMapPoints(ctx context.Context, arg SearchMapPointsParams) ([]SearchMapPointsRow, error)
+	// Cidades e bairros com imóveis ativos, por trigramas sobre o texto sem acento e em
+	// minúsculas. "sao joze" acha São José.
+	SearchPlaces(ctx context.Context, arg SearchPlacesParams) ([]SearchPlacesRow, error)
+	// Busca de imóveis ativos (GET /listings e GET /listings/map). Todo filtro é opcional:
+	// parâmetro nulo não filtra. Uma consulta por ordenação, para a paginação por cursor
+	// (keyset) ficar simples.
+	SearchRecent(ctx context.Context, arg SearchRecentParams) ([]SearchRecentRow, error)
 	SetBuildingKey(ctx context.Context, arg []SetBuildingKeyParams) *SetBuildingKeyBatchResults
 	// Todos os imóveis presentes no arquivo, de uma vez só.
 	TouchListings(ctx context.Context, arg TouchListingsParams) error

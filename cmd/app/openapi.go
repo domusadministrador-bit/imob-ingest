@@ -7,6 +7,7 @@ import (
 
 	"imob/internal/health"
 	"imob/internal/platform/clock"
+	"imob/internal/search"
 )
 
 func openapiCommand() command {
@@ -21,6 +22,7 @@ func runOpenAPI(_ context.Context, e env, _ []string) int {
 	// Registrar as rotas não chama os casos de uso; eles só precisam existir.
 	svc := services{
 		health: health.NewService(noDatabase{}, clock.System{}),
+		search: search.NewService(nil),
 	}
 	_, api := newRouter(e.cfg, e.log, svc)
 

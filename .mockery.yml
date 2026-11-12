@@ -27,3 +27,5 @@ packages:
   imob/internal/catalog/http: {}
   imob/internal/geo: {}
   imob/internal/geo/jobs: {}
+  imob/internal/search: {}
+  imob/internal/search/http: {}

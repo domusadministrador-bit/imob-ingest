@@ -13,11 +13,14 @@ import (
 	"imob/internal/platform/config"
 	"imob/internal/platform/httpx"
 	"imob/internal/platform/webui"
+	"imob/internal/search"
+	searchhttp "imob/internal/search/http"
 )
 
 // services são os casos de uso que as rotas usam, já montados.
 type services struct {
 	health *health.Service
+	search *search.Service
 	admin  *cataloghttp.Handler // nulo no app openapi
 }
 
@@ -30,6 +33,7 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 	healthHandler := healthhttp.New(svc.health, log)
 	healthHandler.Register(v1)
 	healthHandler.Probes(mux)
+	searchhttp.New(svc.search).Register(v1)
 
 	botinfohttp.New(cfg.BotContact).Register(mux)
 	if svc.admin != nil {

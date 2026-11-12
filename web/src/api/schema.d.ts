@@ -24,6 +24,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imóveis ativos, com filtros, ordenação e paginação por cursor */
+        get: operations["list-listings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pontos do mapa em GeoJSON, com os mesmos filtros da lista */
+        get: operations["map-listings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cidades e bairros com imóveis, tolerando erro de digitação e falta de acento */
+        get: operations["search-places"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -69,6 +120,12 @@ export interface components {
              */
             type: string;
         };
+        Feature: {
+            geometry: components["schemas"]["Point"];
+            properties: components["schemas"]["MapProperty"];
+            /** @enum {string} */
+            type: "Feature";
+        };
         HealthBody: {
             /**
              * Format: date-time
@@ -85,6 +142,111 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "down";
+        };
+        Listing: {
+            accepts_financing: boolean;
+            /** Format: int64 */
+            appraisal_cents: number;
+            /**
+             * Format: double
+             * @description Área principal: privativa, senão total, senão do terreno
+             */
+            area_m2?: number;
+            /** Format: int32 */
+            bedrooms?: number;
+            caixa_id: string;
+            /** @description Nome para mostrar */
+            city: string;
+            /**
+             * Format: int32
+             * @description Centésimos de ponto percentual: 6039 = 60,39%
+             */
+            discount_bp: number;
+            /** @description Nome para mostrar */
+            district: string;
+            /** Format: date */
+            first_seen_on: string;
+            id: string;
+            /** @description Entrou na lista nos últimos 7 dias */
+            is_new: boolean;
+            /** @description Nulo enquanto o imóvel não foi localizado */
+            location?: components["schemas"]["Location"];
+            /** Format: int32 */
+            parking_spots?: number;
+            /** Format: int64 */
+            price_cents: number;
+            /** @description O preço caiu nos últimos 7 dias */
+            price_dropped: boolean;
+            /** @enum {string} */
+            property_type: "house" | "apartment" | "land" | "commercial" | "other";
+            /** @enum {string} */
+            sale_mode: "direct_online" | "online" | "sfi_auction" | "open_bid" | "other";
+            uf: string;
+        };
+        ListingsOutputBody: {
+            items: components["schemas"]["Listing"][] | null;
+            /**
+             * Format: date
+             * @description Data da lista da Caixa mais recente
+             */
+            list_date: string | null;
+            /** @description Nulo na última página */
+            next_cursor: string | null;
+        };
+        Location: {
+            exact: boolean;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            /** @enum {string} */
+            precision: "number" | "number_approx" | "street" | "district" | "city";
+            /** Format: int32 */
+            radius_m?: number;
+        };
+        MapOutputBody: {
+            features: components["schemas"]["Feature"][] | null;
+            /** Format: date */
+            list_date: string | null;
+            /** @enum {string} */
+            type: "FeatureCollection";
+        };
+        MapProperty: {
+            /** Format: int32 */
+            discount_bp: number;
+            exact: boolean;
+            id: string;
+            precision: string;
+            /** Format: int64 */
+            price_cents: number;
+            property_type: string;
+            /** Format: int32 */
+            radius_m?: number;
+        };
+        Place: {
+            /** @description Valor para o filtro city */
+            city: string;
+            city_label: string;
+            /** @description Valor para o filtro district */
+            district?: string;
+            /** @enum {string} */
+            kind: "city" | "district";
+            /** @description Nome para mostrar */
+            label: string;
+            /**
+             * Format: int64
+             * @description Imóveis ativos
+             */
+            listings: number;
+            uf: string;
+        };
+        PlacesOutputBody: {
+            places: components["schemas"]["Place"][] | null;
+        };
+        Point: {
+            coordinates: number[] | null;
+            /** @enum {string} */
+            type: "Point";
         };
     };
     responses: never;
@@ -111,6 +273,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-listings": {
+        parameters: {
+            query?: {
+                /** @description Sigla da UF */
+                uf?: string;
+                /** @description Cidade como vem na lista (campo city de GET /places) */
+                city?: string;
+                /** @description Bairro como vem na lista (campo district de GET /places) */
+                district?: string;
+                /** @description Tipos separados por vírgula: house, apartment, land, commercial, other */
+                type?: string;
+                /** @description Modalidades separadas por vírgula: direct_online, online, sfi_auction, open_bid, other */
+                mode?: string;
+                /** @description Preço mínimo, em centavos */
+                min_price?: number;
+                /** @description Preço máximo, em centavos */
+                max_price?: number;
+                /** @description Desconto mínimo, em % */
+                min_discount?: number;
+                /** @description Só os que aceitam (true) ou não aceitam (false) financiamento */
+                financing?: "true" | "false";
+                /** @description Área mínima, em m² */
+                min_area?: number;
+                /** @description Área máxima, em m² */
+                max_area?: number;
+                /** @description Mínimo de quartos */
+                bedrooms?: number;
+                /** @description Área do mapa: minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description Ordenação */
+                sort?: "recent" | "price" | "discount";
+                /** @description Cursor da próxima página (next_cursor da resposta anterior) */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "map-listings": {
+        parameters: {
+            query?: {
+                /** @description Sigla da UF */
+                uf?: string;
+                /** @description Cidade como vem na lista (campo city de GET /places) */
+                city?: string;
+                /** @description Bairro como vem na lista (campo district de GET /places) */
+                district?: string;
+                /** @description Tipos separados por vírgula: house, apartment, land, commercial, other */
+                type?: string;
+                /** @description Modalidades separadas por vírgula: direct_online, online, sfi_auction, open_bid, other */
+                mode?: string;
+                /** @description Preço mínimo, em centavos */
+                min_price?: number;
+                /** @description Preço máximo, em centavos */
+                max_price?: number;
+                /** @description Desconto mínimo, em % */
+                min_discount?: number;
+                /** @description Só os que aceitam (true) ou não aceitam (false) financiamento */
+                financing?: "true" | "false";
+                /** @description Área mínima, em m² */
+                min_area?: number;
+                /** @description Área máxima, em m² */
+                max_area?: number;
+                /** @description Mínimo de quartos */
+                bedrooms?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "search-places": {
+        parameters: {
+            query: {
+                /** @description Nome da cidade ou do bairro */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacesOutputBody"];
                 };
             };
             /** @description Error */

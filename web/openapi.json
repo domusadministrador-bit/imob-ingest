@@ -73,6 +73,29 @@
         },
         "type": "object"
       },
+      "Feature": {
+        "additionalProperties": false,
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/MapProperty"
+          },
+          "type": {
+            "enum": [
+              "Feature"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "geometry",
+          "properties"
+        ],
+        "type": "object"
+      },
       "HealthBody": {
         "additionalProperties": false,
         "properties": {
@@ -102,6 +125,343 @@
           "status",
           "database",
           "checked_at"
+        ],
+        "type": "object"
+      },
+      "Listing": {
+        "additionalProperties": false,
+        "properties": {
+          "accepts_financing": {
+            "type": "boolean"
+          },
+          "appraisal_cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "area_m2": {
+            "description": "Área principal: privativa, senão total, senão do terreno",
+            "format": "double",
+            "type": "number"
+          },
+          "bedrooms": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "caixa_id": {
+            "type": "string"
+          },
+          "city": {
+            "description": "Nome para mostrar",
+            "type": "string"
+          },
+          "discount_bp": {
+            "description": "Centésimos de ponto percentual: 6039 = 60,39%",
+            "format": "int32",
+            "type": "integer"
+          },
+          "district": {
+            "description": "Nome para mostrar",
+            "type": "string"
+          },
+          "first_seen_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_new": {
+            "description": "Entrou na lista nos últimos 7 dias",
+            "type": "boolean"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location",
+            "description": "Nulo enquanto o imóvel não foi localizado"
+          },
+          "parking_spots": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "price_cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "price_dropped": {
+            "description": "O preço caiu nos últimos 7 dias",
+            "type": "boolean"
+          },
+          "property_type": {
+            "enum": [
+              "house",
+              "apartment",
+              "land",
+              "commercial",
+              "other"
+            ],
+            "type": "string"
+          },
+          "sale_mode": {
+            "enum": [
+              "direct_online",
+              "online",
+              "sfi_auction",
+              "open_bid",
+              "other"
+            ],
+            "type": "string"
+          },
+          "uf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "caixa_id",
+          "uf",
+          "city",
+          "district",
+          "price_cents",
+          "appraisal_cents",
+          "discount_bp",
+          "accepts_financing",
+          "property_type",
+          "sale_mode",
+          "first_seen_on",
+          "is_new",
+          "price_dropped"
+        ],
+        "type": "object"
+      },
+      "ListingsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Listing"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "list_date": {
+            "description": "Data da lista da Caixa mais recente",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "description": "Nulo na última página",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "list_date"
+        ],
+        "type": "object"
+      },
+      "Location": {
+        "additionalProperties": false,
+        "properties": {
+          "exact": {
+            "type": "boolean"
+          },
+          "lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "lon": {
+            "format": "double",
+            "type": "number"
+          },
+          "precision": {
+            "enum": [
+              "number",
+              "number_approx",
+              "street",
+              "district",
+              "city"
+            ],
+            "type": "string"
+          },
+          "radius_m": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lat",
+          "lon",
+          "precision",
+          "exact"
+        ],
+        "type": "object"
+      },
+      "MapOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/Feature"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "list_date": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "FeatureCollection"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "features",
+          "list_date"
+        ],
+        "type": "object"
+      },
+      "MapProperty": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_bp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "exact": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "precision": {
+            "type": "string"
+          },
+          "price_cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "property_type": {
+            "type": "string"
+          },
+          "radius_m": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "price_cents",
+          "discount_bp",
+          "property_type",
+          "precision",
+          "exact"
+        ],
+        "type": "object"
+      },
+      "Place": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "Valor para o filtro city",
+            "type": "string"
+          },
+          "city_label": {
+            "type": "string"
+          },
+          "district": {
+            "description": "Valor para o filtro district",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "city",
+              "district"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "Nome para mostrar",
+            "type": "string"
+          },
+          "listings": {
+            "description": "Imóveis ativos",
+            "format": "int64",
+            "type": "integer"
+          },
+          "uf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "uf",
+          "city",
+          "city_label",
+          "listings"
+        ],
+        "type": "object"
+      },
+      "PlacesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "places"
+        ],
+        "type": "object"
+      },
+      "Point": {
+        "additionalProperties": false,
+        "properties": {
+          "coordinates": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "Point"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
         ],
         "type": "object"
       }
@@ -143,6 +503,452 @@
         "summary": "Situação do sistema",
         "tags": [
           "sistema"
+        ]
+      }
+    },
+    "/api/v1/listings": {
+      "get": {
+        "operationId": "list-listings",
+        "parameters": [
+          {
+            "description": "Sigla da UF",
+            "explode": false,
+            "in": "query",
+            "name": "uf",
+            "schema": {
+              "description": "Sigla da UF",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Cidade como vem na lista (campo city de GET /places)",
+            "explode": false,
+            "in": "query",
+            "name": "city",
+            "schema": {
+              "description": "Cidade como vem na lista (campo city de GET /places)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bairro como vem na lista (campo district de GET /places)",
+            "explode": false,
+            "in": "query",
+            "name": "district",
+            "schema": {
+              "description": "Bairro como vem na lista (campo district de GET /places)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tipos separados por vírgula: house, apartment, land, commercial, other",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Tipos separados por vírgula: house, apartment, land, commercial, other",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Modalidades separadas por vírgula: direct_online, online, sfi_auction, open_bid, other",
+            "explode": false,
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "description": "Modalidades separadas por vírgula: direct_online, online, sfi_auction, open_bid, other",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Preço mínimo, em centavos",
+            "explode": false,
+            "in": "query",
+            "name": "min_price",
+            "schema": {
+              "description": "Preço mínimo, em centavos",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Preço máximo, em centavos",
+            "explode": false,
+            "in": "query",
+            "name": "max_price",
+            "schema": {
+              "description": "Preço máximo, em centavos",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Desconto mínimo, em %",
+            "explode": false,
+            "in": "query",
+            "name": "min_discount",
+            "schema": {
+              "description": "Desconto mínimo, em %",
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Só os que aceitam (true) ou não aceitam (false) financiamento",
+            "explode": false,
+            "in": "query",
+            "name": "financing",
+            "schema": {
+              "description": "Só os que aceitam (true) ou não aceitam (false) financiamento",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Área mínima, em m²",
+            "explode": false,
+            "in": "query",
+            "name": "min_area",
+            "schema": {
+              "description": "Área mínima, em m²",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Área máxima, em m²",
+            "explode": false,
+            "in": "query",
+            "name": "max_area",
+            "schema": {
+              "description": "Área máxima, em m²",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Mínimo de quartos",
+            "explode": false,
+            "in": "query",
+            "name": "bedrooms",
+            "schema": {
+              "description": "Mínimo de quartos",
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Área do mapa: minLon,minLat,maxLon,maxLat",
+            "explode": false,
+            "in": "query",
+            "name": "bbox",
+            "schema": {
+              "description": "Área do mapa: minLon,minLat,maxLon,maxLat",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Ordenação",
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "recent",
+              "description": "Ordenação",
+              "enum": [
+                "recent",
+                "price",
+                "discount"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Cursor da próxima página (next_cursor da resposta anterior)",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "Cursor da próxima página (next_cursor da resposta anterior)",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Imóveis ativos, com filtros, ordenação e paginação por cursor",
+        "tags": [
+          "busca"
+        ]
+      }
+    },
+    "/api/v1/listings/map": {
+      "get": {
+        "operationId": "map-listings",
+        "parameters": [
+          {
+            "description": "Sigla da UF",
+            "explode": false,
+            "in": "query",
+            "name": "uf",
+            "schema": {
+              "description": "Sigla da UF",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Cidade como vem na lista (campo city de GET /places)",
+            "explode": false,
+            "in": "query",
+            "name": "city",
+            "schema": {
+              "description": "Cidade como vem na lista (campo city de GET /places)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bairro como vem na lista (campo district de GET /places)",
+            "explode": false,
+            "in": "query",
+            "name": "district",
+            "schema": {
+              "description": "Bairro como vem na lista (campo district de GET /places)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tipos separados por vírgula: house, apartment, land, commercial, other",
+            "explode": false,
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Tipos separados por vírgula: house, apartment, land, commercial, other",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Modalidades separadas por vírgula: direct_online, online, sfi_auction, open_bid, other",
+            "explode": false,
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "description": "Modalidades separadas por vírgula: direct_online, online, sfi_auction, open_bid, other",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Preço mínimo, em centavos",
+            "explode": false,
+            "in": "query",
+            "name": "min_price",
+            "schema": {
+              "description": "Preço mínimo, em centavos",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Preço máximo, em centavos",
+            "explode": false,
+            "in": "query",
+            "name": "max_price",
+            "schema": {
+              "description": "Preço máximo, em centavos",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Desconto mínimo, em %",
+            "explode": false,
+            "in": "query",
+            "name": "min_discount",
+            "schema": {
+              "description": "Desconto mínimo, em %",
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Só os que aceitam (true) ou não aceitam (false) financiamento",
+            "explode": false,
+            "in": "query",
+            "name": "financing",
+            "schema": {
+              "description": "Só os que aceitam (true) ou não aceitam (false) financiamento",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Área mínima, em m²",
+            "explode": false,
+            "in": "query",
+            "name": "min_area",
+            "schema": {
+              "description": "Área mínima, em m²",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Área máxima, em m²",
+            "explode": false,
+            "in": "query",
+            "name": "max_area",
+            "schema": {
+              "description": "Área máxima, em m²",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Mínimo de quartos",
+            "explode": false,
+            "in": "query",
+            "name": "bedrooms",
+            "schema": {
+              "description": "Mínimo de quartos",
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pontos do mapa em GeoJSON, com os mesmos filtros da lista",
+        "tags": [
+          "busca"
+        ]
+      }
+    },
+    "/api/v1/places": {
+      "get": {
+        "operationId": "search-places",
+        "parameters": [
+          {
+            "description": "Nome da cidade ou do bairro",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Nome da cidade ou do bairro",
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cidades e bairros com imóveis, tolerando erro de digitação e falta de acento",
+        "tags": [
+          "busca"
         ]
       }
     }

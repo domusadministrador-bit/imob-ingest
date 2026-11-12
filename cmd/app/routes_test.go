@@ -14,6 +14,7 @@ import (
 	"imob/internal/platform/clock"
 	"imob/internal/platform/config"
 	applog "imob/internal/platform/log"
+	"imob/internal/search"
 )
 
 type fakePinger struct{ err error }
@@ -28,6 +29,7 @@ func testRouter(t *testing.T, pingErr error) http.Handler {
 	}
 	handler, _ := newRouter(cfg, applog.Discard(), services{
 		health: health.NewService(fakePinger{pingErr}, clock.System{}),
+		search: search.NewService(nil),
 	})
 	return handler
 }
@@ -79,8 +81,10 @@ func TestOpenAPICommand(t *testing.T) {
 	if !strings.HasPrefix(spec.OpenAPI, "3.1") {
 		t.Errorf("versão = %q, esperado 3.1", spec.OpenAPI)
 	}
-	if _, ok := spec.Paths["/api/v1/health"]; !ok {
-		t.Errorf("o contrato não traz /api/v1/health: %v", spec.Paths)
+	for _, path := range []string{"/api/v1/health", "/api/v1/listings", "/api/v1/listings/map", "/api/v1/places"} {
+		if _, ok := spec.Paths[path]; !ok {
+			t.Errorf("o contrato não traz %s", path)
+		}
 	}
 }
 
