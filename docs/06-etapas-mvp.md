@@ -57,7 +57,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 ### Tarefas
 
 1. Migração: `listings`, `listing_history`, `listing_events`.
-2. Parser da lista em `internal/caixa`: Windows-1252, cabeçalho por nome, ID a partir do link, números, descrição → tipo, áreas, quartos, vagas. Testar com `internal/caixa/testdata/`.
+2. Leitor da lista (`ParseList`) no domínio de `internal/catalog`, o único que o usa: Windows-1252, cabeçalho por nome, ID a partir do link, números, descrição → tipo, áreas, quartos, vagas. Testar com `internal/caixa/testdata/`.
 3. Comparação entre dias (`internal/catalog`), conforme a seção 4 de `04-dados-caixa.md`. Gravação em lotes de 500.
 4. Proteções: carga inicial sem evento `new`; arquivo com menos de 50% das linhas não remove ninguém; `missing` antes de `removed`.
 5. **Importador do histórico:** comando que lê `dados/bruto/` em ordem de data e aplica a comparação dia a dia. É assim que os arquivos guardados desde a Etapa 0 entram no banco.
