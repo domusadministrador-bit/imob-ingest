@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 0 | Coletor, viabilidade, fundação | **Código pronto; aguardando a coleta diária (H1) e o teste de 7 dias (H2)** |
 | 1 | Catálogo | **Código pronto no ramo `etapa-1`; faltam os critérios que dependem de H1 (conferência dos 2%) e de H2 (7 dias de coleta no servidor)** |
-| 2 | Local e busca | Não iniciada |
+| 2 | Local e busca | **Em andamento** (exceção: começou antes de as Etapas 0 e 1 fecharem) |
 | 3 | Ficha | Não iniciada |
 | 4 | Contas de pessoa e de imobiliária, salvos, alertas, compartilhamento | Não iniciada |
 | 5 | Relógio da Caixa | Não iniciada |
@@ -18,7 +18,7 @@
 
 ## O que existe
 
-Etapa 0 no ramo `etapa-0` (já no GitHub, `vitortizi/imob`). Etapa 1 no ramo `etapa-1`, que parte dele. Comandos no `Makefile` (resumo em `AGENTS.md`, seção 7).
+Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etapas 0 e 1. Os ramos `etapa-0` e `etapa-1` ficaram para trás. Comandos no `Makefile` (resumo em `AGENTS.md`, seção 7).
 
 - **Coletor mínimo** (`cmd/coletor`): baixa a lista das 27 UFs para `dados/bruto/`. Para ao primeiro sinal de bloqueio, inclusive HTML no lugar da lista, HTTP 403 e 429. **Ainda não executado contra o site da Caixa.** `internal/caixa` é domínio puro (validação, bloqueio, `Classify`); a requisição fica em `internal/caixa/http`.
 - **Binário `app`** (`cmd/app`): subcomandos `api`, `worker`, `probe`, `import` e `openapi`.
@@ -104,6 +104,8 @@ Etapa 0 no ramo `etapa-0` (já no GitHub, `vitortizi/imob`). Etapa 1 no ramo `et
 | 11/11/2026 | Coleta no worker desligada por padrão; no Compose de desenvolvimento fica fixa em desligada, e só `deploy/compose.server.yaml` liga | O `docker compose up` de desenvolvimento nunca pode baixar a lista da Caixa |
 | 11/11/2026 | Avisos por e-mail só para bloqueio e UF com falha dois dias seguidos; arquivo truncado e modalidade desconhecida ficam no admin | É o que a tarefa 9 pede; menos ruído |
 | 11/11/2026 | Limitação conhecida: uma carga inicial truncada gera eventos `new` falsos no dia seguinte | A carga inicial não tem arquivo anterior para comparar; aceitável, e o admin mostra o tamanho de cada arquivo |
+| 11/11/2026 | Um ramo só, `dev`, para todo o trabalho; cada commit sobe nele | Pedido do Vitor |
+| 11/11/2026 | **Etapa 2 começa** antes de as Etapas 0 e 1 passarem nos critérios de aceite | Pedido do Vitor ("pode seguir com código"). Os critérios pendentes dependem de H1 e H2, que levam dias |
 | 11/11/2026 | **Exceção à ordem das etapas:** a Etapa 1 começa antes de a Etapa 0 passar nos critérios de aceite. A coleta pelo worker só vai para o servidor depois da decisão do teste de 7 dias | A coleta (H1) e o teste (H2) levam dias e o código da Etapa 1 não depende do resultado deles. Decisão da equipe |
 
 ## A verificar
