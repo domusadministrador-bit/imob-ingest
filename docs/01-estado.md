@@ -9,8 +9,8 @@
 | Etapa | Entrega | Status |
 | --- | --- | --- |
 | 0 | Coletor, viabilidade, fundação | **Código pronto; aguardando a coleta diária (H1) e o teste de 7 dias (H2)** |
-| 1 | Catálogo | **Código pronto no ramo `etapa-1`; faltam os critérios que dependem de H1 (conferência dos 2%) e de H2 (7 dias de coleta no servidor)** |
-| 2 | Local e busca | **Em andamento** (exceção: começou antes de as Etapas 0 e 1 fecharem) |
+| 1 | Catálogo | **Código pronto; faltam os critérios que dependem de H1 (conferência dos 2%) e de H2 (7 dias de coleta no servidor)** |
+| 2 | Local e busca | **Código pronto** (exceção: começou antes de as Etapas 0 e 1 fecharem); faltam a taxa de 70% com pino e as medições, que dependem dos arquivos de H1 |
 | 3 | Ficha | Não iniciada |
 | 4 | Contas de pessoa e de imobiliária, salvos, alertas, compartilhamento | Não iniciada |
 | 5 | Relógio da Caixa | Não iniciada |
@@ -18,12 +18,12 @@
 
 ## O que existe
 
-Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etapas 0 e 1. Os ramos `etapa-0` e `etapa-1` ficaram para trás. Comandos no `Makefile` (resumo em `AGENTS.md`, seção 7).
+Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etapas 0, 1 e 2. Os ramos `etapa-0` e `etapa-1` ficaram para trás. Comandos no `Makefile` (resumo em `AGENTS.md`, seção 7).
 
 - **Coletor mínimo** (`cmd/coletor`): baixa a lista das 27 UFs para `dados/bruto/`. Para ao primeiro sinal de bloqueio, inclusive HTML no lugar da lista, HTTP 403 e 429. **Ainda não executado contra o site da Caixa.** `internal/caixa` é domínio puro (validação, bloqueio, `Classify`); a requisição fica em `internal/caixa/http`.
 - **Binário `app`** (`cmd/app`): subcomandos `api`, `worker`, `probe`, `import` e `openapi`.
-- **Banco:** migrações do golang-migrate em `db/migration`: extensões, `immutable_unaccent`, `collection_runs`, `source_files`, `probe_requests`, as tabelas do River, os 5.571 municípios do IBGE (`cities`) e o catálogo (`listings`, `listing_history`, `listing_events`). Consultas do sqlc em `db/query`, código gerado em `db/sqlc`.
-- **Módulos:** `health` (saúde do sistema; exemplo de referência das camadas), `probe` (teste de viabilidade), `botinfo` (identidade do robô e página `/robo`) e `catalog` (Etapa 1, abaixo).
+- **Banco:** migrações do golang-migrate em `db/migration`: extensões, `immutable_unaccent`, `collection_runs`, `source_files`, `probe_requests`, as tabelas do River, os 5.571 municípios do IBGE (`cities`), o catálogo (`listings`, `listing_history`, `listing_events`) e a localização (colunas `lat`, `lon`, `geo_*`, `building_key` em `listings`; fila `geocode_jobs`). Consultas do sqlc em `db/query`, código gerado em `db/sqlc`.
+- **Módulos:** `health` (saúde do sistema; exemplo de referência das camadas), `probe` (teste de viabilidade), `botinfo` (identidade do robô e página `/robo`), `catalog` (Etapa 1), `geo` e `search` (Etapa 2, abaixo).
 - **Catálogo** (`internal/catalog`):
   - leitor da lista (`ParseList`), conferido contra as 27 listas reais de 10/11/2026;
   - comparação entre dias com as regras de `04-dados-caixa.md`, seção 4, e as do plano da Etapa 1 (carga inicial, truncado, ausente, removido, reaparecido, mudança de UF);
@@ -31,11 +31,23 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
   - coleta diária no worker (`collect_daily`, 04:30 de Brasília), com disjuntor e limite de 2 tentativas por UF por dia. **Desligada por padrão** (`COLLECT_ENABLED`); só liga com `deploy/compose.server.yaml`;
   - avisos à equipe por e-mail (bloqueio; UF com falha dois dias seguidos), pelo Mailpit no desenvolvimento;
   - admin em `/admin` (senha em `ADMIN_PASSWORD`): situação por UF, reprocessar, contagens por modalidade, modalidades desconhecidas.
-- **API:** `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo`. Contrato OpenAPI 3.1 em `web/openapi.json`.
-- **Worker:** River com a tarefa de exemplo `heartbeat` e, quando ligada, a coleta diária.
-- **SPA** (`web/`): uma página que mostra a resposta de `/api/v1/health`; embutida no binário por `make build`.
-- **Docker Compose:** `docker compose up` sobe `db`, `migrate`, `api`, `worker` e `mailpit`; o `probe` fica num perfil à parte. Conferido num clone limpo, sem `.env`, com `make smoke`.
-- **Testes:** `make ci` roda gofmt, go vet, a conferência do código gerado, os testes Go (com Postgres real em contêiner e o teste de arquitetura), tsc, vitest e o build do front.
+- **Localização** (`internal/geo` e `workers-py/geocode`):
+  - endereço da lista separado em logradouro (abreviações expandidas), número e complemento; "S/N" fica sem número;
+  - `building_key` (município, logradouro e número) para todo imóvel com número;
+  - tarefa `geo_sync` no worker, a cada 2 minutos: põe na fila os imóveis novos ou com endereço alterado e aplica os resultados (precisão, raio, endereço encontrado, setor censitário, contagem de endereços);
+  - contêiner Python com o geocodebr 0.2.0, no perfil `geo` do Compose; só lê e grava `geocode_jobs`. Testes com `make geocoder-test`;
+  - página `/admin/geo`: imóveis ativos por precisão e UF, parte com pino (meta de 70%) e a fila do geocodificador.
+- **Busca** (`internal/search`): `GET /api/v1/listings` (filtros, três ordenações, cursor), `GET /api/v1/listings/map` (GeoJSON com cache e ETag) e `GET /api/v1/places?q=` (cidades e bairros por trigramas, sem acento). Com 25 mil imóveis sintéticos: p95 de cerca de 20 ms na lista e 70 ms no mapa.
+- **API:** as rotas acima, mais `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo`. Contrato OpenAPI 3.1 em `web/openapi.json`.
+- **Worker:** River com a tarefa de exemplo `heartbeat`, a `geo_sync` e, quando ligada, a coleta diária.
+- **SPA** (`web/`), embutida no binário por `make build`:
+  - `/`: busca com filtros em chips, lista paginada e mapa (MapLibre, base da OpenFreeMap) sincronizados. Filtros, ordem, posição do mapa, área e imóvel selecionado vivem na URL;
+  - no mapa, pontos agrupados; bairro e cidade aparecem como círculo do tamanho da incerteza, nunca como pino; "Buscar nesta área";
+  - no celular, filtros recolhidos e botão flutuante para alternar lista e mapa;
+  - card com preço, desconto, detalhes, selos "Novo na lista" e "Preço caiu", precisão do local e link para o anúncio oficial; rodapé com a data da lista e a atribuição à Caixa;
+  - `/status`: a página de saúde da Etapa 0.
+- **Docker Compose:** `docker compose up` sobe `db`, `migrate`, `api`, `worker` e `mailpit`; o `probe` e o `geocoder` ficam em perfis à parte. Conferido num clone limpo, sem `.env`, com `make smoke`.
+- **Testes:** `make ci` roda gofmt, go vet, a conferência do código gerado, os testes Go (com Postgres real em contêiner e o teste de arquitetura), tsc, vitest (inclusive o de termos proibidos sobre todos os arquivos da SPA) e o build do front.
 - Integração contínua em `.github/workflows/ci.yml`: só manual (aba Actions → ci → Run workflow), para não gastar minutos do GitHub Actions. No dia a dia, `make ci` local.
 
 ## Próximo passo
@@ -62,11 +74,15 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 
    Agendar a primeira linha uma vez por dia, de madrugada, por 7 dias, e colar o relatório aqui com a decisão sobre o servidor. O probe sai com código 2 diante de bloqueio e se recusa a rodar por 24 horas. Não force.
 
-3. **Etapa 1: código pronto** (ramo `etapa-1`). O que falta depende de pessoas:
+3. **Etapa 1: código pronto.** O que falta depende de pessoas:
    - Com os arquivos de H1, rodar `make import` e conferir que os imóveis `active` batem com a soma das listas do dia, com até 2% de diferença. Anotar aqui.
    - Depois de H2, a troca para o servidor, **nesta ordem**: desligar o cron do coletor (dois IPs no mesmo dia ferem a política de coleta); copiar `dados/bruto/` para o servidor sem apagar nada no destino (nunca `rsync --delete`); rodar `app import` no servidor; só então subir com `docker compose -f compose.yaml -f deploy/compose.server.yaml up -d --build`, que liga a coleta. Se o import vier depois, os arquivos do H1 ficam "mais antigos que o último aplicado" e são ignorados.
    - Com 7 dias seguidos de coleta das 27 UFs sem intervenção, a Etapa 1 fecha.
-4. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 2 espera as duas.
+4. **Etapa 2: código pronto.** Com os arquivos de H1 importados:
+   - `docker compose --profile geo up -d` e esperar a fila esvaziar em `/admin/geo`;
+   - anotar aqui a parte com pino (número, número aproximado ou rua) no total e por UF. Abaixo de 70%, registrar o número real, ajustar a meta do PRD e seguir;
+   - medir memória e tempo do lote (`docker stats` durante a passada) e investigar `contagem_cnefe` em prédios conhecidos (pontos em "A verificar").
+5. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 3 (ficha) espera um plano aprovado pelo Vitor, porque também começaria antes de as anteriores fecharem.
 
 ## Registro
 
@@ -76,6 +92,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 | 11/11/2026 | Etapa 0, tarefas 2 a 9: Makefile, CI, configuração, migrações, API com huma, River, probe, página `/robo`, SPA e Docker Compose. `make ci` e `make smoke` passam; `docker compose up` conferido num clone limpo. O coletor passou a tratar HTML genérico, 403 e 429 como bloqueio |
 | 11/11/2026 | PRD, arquitetura e etapas atualizados: imobiliárias entram no MVP (Etapa 4). Não afeta as Etapas 0 a 3 |
 | 11/11/2026 | Etapa 1 (código): leitor da lista, comparação entre dias, municípios do IBGE, importador, coleta no worker, avisos por e-mail e admin. A lista real de 10/11/2026 das 27 UFs (22.317 imóveis, lida de um espelho público só como referência) passou inteira pelo leitor; 1.219 de 1.230 cidades casam com o IBGE. Carga inicial de 9 mil imóveis em menos de meio segundo. `make ci` e `make smoke` passam |
+| 11/11/2026 | Etapa 2 (código): endereço normalizado, chave do prédio, fila e aplicação da localização, geocodificador em lote com o geocodebr, `GET /listings`, `/listings/map` e `/places`, tela de busca com lista e mapa, `/admin/geo`. Geocodebr conferido de ponta a ponta com 5 imóveis de Araruama. `make ci` e `make smoke` passam |
 
 ## Decisões
 
@@ -107,6 +124,12 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 | 11/11/2026 | geocodebr 0.2.0 com polars fixado em 1.44.2 | O polars 2.0 saiu cinco dias depois do geocodebr 0.2.0; a combinação nova não foi testada pelo Ipea |
 | 11/11/2026 | Geocodificador no perfil `geo` do Compose (no servidor, `COMPOSE_PROFILES=geo`) | A primeira execução baixa 1,1 GB; um `docker compose up` simples não deve fazer isso |
 | 11/11/2026 | Um ramo só, `dev`, para todo o trabalho; cada commit sobe nele | Pedido do Vitor |
+| 11/11/2026 | Localização em colunas `lat` e `lon`, sem coluna `geometry`; a geometria é montada na consulta quando precisar | Pontos só servem para filtro por retângulo e mapa até a Etapa 3; índice comum resolve e o tipo fica simples no Go e no sqlc |
+| 11/11/2026 | Mapa montado na hora em `GET /listings/map`, com cache de 5 minutos e `ETag`, sem a tarefa `map_snapshot` | Cerca de 70 ms com 25 mil imóveis; uma tarefa a menos e o mapa nunca fica atrás da lista |
+| 11/11/2026 | Uma tarefa `geo_sync` no lugar de `geocode_enqueue` e `geocode_apply` | As duas rodam no mesmo ritmo e sobre a mesma tabela; um laço só é mais simples de testar |
+| 11/11/2026 | Pino só para precisão `number`, `number_approx` e `street` (CEP conta como rua); `district` e `city` viram círculo com o raio informado pelo geocodebr | Regra 8 do AGENTS.md: precisão declarada, nunca pino exato para local impreciso |
+| 11/11/2026 | Mapa base da OpenFreeMap, configurável por `VITE_MAP_STYLE_URL` | Gratuito, sem chave nem conta; se falhar, troca-se a URL |
+| 11/11/2026 | Admin da localização em `/admin/geo`, HTML como o `/admin`, em vez de `GET /api/v1/admin/geo-quality` | Mesmo padrão da página da coleta; sem tela na SPA |
 | 11/11/2026 | **Etapa 2 começa** antes de as Etapas 0 e 1 passarem nos critérios de aceite | Pedido do Vitor ("pode seguir com código"). Os critérios pendentes dependem de H1 e H2, que levam dias |
 | 11/11/2026 | **Exceção à ordem das etapas:** a Etapa 1 começa antes de a Etapa 0 passar nos critérios de aceite. A coleta pelo worker só vai para o servidor depois da decisão do teste de 7 dias | A coleta (H1) e o teste (H2) levam dias e o código da Etapa 1 não depende do resultado deles. Decisão da equipe |
 
@@ -122,7 +145,7 @@ Não trate estes pontos como fato. Quando verificar, mova para o Registro com o 
 | Ativos no catálogo = soma das listas do dia, até 2% (critério da Etapa 1) | Com os arquivos de H1 | `make import` e comparar |
 | A Caixa repete um ID em duas UFs ou publica dois arquivos com a mesma data? | Etapa 1, nos primeiros dias | O leitor conta IDs repetidos; o importador registra arquivos da mesma data ignorados |
 | O que `contagem_cnefe` representa em prédios | Etapa 2 | Comparar com prédios conhecidos. Na amostra, um endereço só no bairro veio com 6.005: com precisão de bairro, a contagem é do bairro, não do número |
-| Taxa de acerto da localização sem CEP (meta: 70% no número ou na rua) | Com os arquivos de H1 | `make import`, geocodificador ligado e contar por precisão e por UF. Na amostra de 5 imóveis de Araruama: 1 no número aproximado, 1 na rua, 2 no bairro, 1 só na cidade; tirar o bairro piora |
+| Taxa de acerto da localização sem CEP (meta: 70% no número ou na rua) | Com os arquivos de H1 | `make import`, geocodificador ligado e ler `/admin/geo`. Na amostra de 5 imóveis de Araruama: 1 no número aproximado, 1 na rua, 2 no bairro, 1 só na cidade; tirar o bairro piora |
 | Memória e tempo do lote de localização | Com os arquivos de H1 | Medir num lote de milhares. Medido até agora: primeira execução baixa 1,1 GB do cadastro (fica no cache); lote de 5 endereços em 14 s; 150 MB de memória parado |
 | Setorização de risco: download em lote, formato, municípios cobertos | Etapa 3 | Ler a documentação do Serviço Geológico |
 | Licença dos arquivos da mancha de 2024 | Etapa 3 | Ler os registros no Zenodo |
@@ -155,8 +178,8 @@ Consultadas na fonte oficial ao instalar.
 | TypeScript | 5.9.3 | 11/11/2026 |
 | vitest | 5.1.0 | 11/11/2026 |
 | Mailpit | 1.33.1 | 11/11/2026 |
-| MapLibre GL JS | | |
-| geocodebr | | |
+| MapLibre GL JS | 6.18.0 | 11/11/2026 |
+| geocodebr / polars / psycopg (imagem `python:3.13-slim`) | 0.2.0 / 1.44.2 / 3.3.8 | 11/11/2026 |
 
 ## Tarefas humanas
 

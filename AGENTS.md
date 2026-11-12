@@ -160,11 +160,13 @@ make build                           bin/app com a SPA embutida
 make smoke                           sobe o Compose e confere as rotas
 make import                          aplica ao catálogo os arquivos de dados/bruto/ (DATA_DIR)
 make coletor                         compila bin/coletor
+make geocoder-test                   testes do geocodificador Python, dentro da imagem
+docker compose --profile geo up      sobe também o geocodificador (baixa 1,1 GB na primeira vez)
 BOT_CONTACT=SEU_EMAIL bin/coletor    baixa a lista das 27 UFs para dados/bruto/ (-ufs RJ,GO,SP)
 ```
 
 Nenhum alvo faz requisição à Caixa. Rodar o coletor e o probe contra o site real são tarefas humanas. A coleta pelo worker só liga no servidor, com `deploy/compose.server.yaml`; no `docker compose up` de desenvolvimento ela fica fixa em desligada.
 
-O admin da coleta fica em `/admin`, com a senha de `ADMIN_PASSWORD`.
+O admin fica em `/admin` (coleta) e `/admin/geo` (qualidade da localização), com a senha de `ADMIN_PASSWORD`.
 
 O coletor sai com código 2 quando detecta bloqueio e fica suspenso por 24 horas. Não remova o arquivo de suspensão para forçar uma nova tentativa.

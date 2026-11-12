@@ -48,7 +48,7 @@ Princípios:
 | Login | Código de 6 dígitos por e-mail + Google (`x/oauth2` + `coreos/go-oidc`); sessões `alexedwards/scs` no Postgres | Poucas peças; dados no próprio banco |
 | Front | Vite + React + TypeScript; TanStack Router e TanStack Query | Preferência dos fundadores; filtros tipados na URL |
 | Interface | Tailwind + shadcn/ui | |
-| Mapa | MapLibre GL JS, fonte GeoJSON com agrupamento nativo | 24 mil pontos cabem num arquivo de 1 a 2 MB comprimido (estimativa) |
+| Mapa | MapLibre GL JS, fonte GeoJSON com agrupamento nativo; mapa base gratuito da OpenFreeMap (troca por `VITE_MAP_STYLE_URL`) | 24 mil pontos cabem num arquivo de 1 a 2 MB comprimido (estimativa) |
 | Mapa base | OpenFreeMap; a URL do estilo é configuração | Gratuito. Não tem garantia de disponibilidade: se falhar, trocar por Protomaps |
 | Localização | `geocodebr` (Ipea, sobre o cadastro de endereços do Censo 2022), em contêiner Python de lote | Gratuito, resultado pode ser guardado, devolve precisão, setor censitário e contagem de endereços |
 | Vista da rua | Google Maps Embed (panorama) e Street View Metadata (data da imagem) | Gratuitos e sem limite, segundo a tabela de preços do Google de 10/2026. Exigem chave |
@@ -110,7 +110,7 @@ Regra de dependência: `platform` não importa módulo de domínio. O adaptador 
 
 ### Como front e back conversam
 
-- **Local:** `docker compose up` sobe banco, api, worker, geocoder e Mailpit. O `vite dev` roda na porta 5173 com proxy de `/api` para a api. Mesma origem, sem CORS.
+- **Local:** `docker compose up` sobe banco, api, worker e Mailpit; o geocoder entra com `--profile geo`. O `vite dev` roda na porta 5173 com proxy de `/api` para a api. Mesma origem, sem CORS.
 - **Produção:** o binário serve `/api/v1/*`, a página pública `/s/{token}` em `html/template` (o WhatsApp lê a prévia sem executar JavaScript) e a SPA embutida com `embed`.
 
 ## 4. Nomes
@@ -154,7 +154,6 @@ Só as colunas que definem o desenho.
 | `caixa_id` | text, único | Número do imóvel, tirado do link |
 | `uf`, `city`, `district`, `address` | text | Como vêm na lista |
 | `city_ibge` | int | Código do município |
-| `search_text` | text gerado | Texto sem acento e em minúsculas, com índice GIN de trigramas |
 | `price_cents`, `appraisal_cents` | bigint | Valor mínimo de venda e avaliação |
 | `discount_bp` | int | Centésimos de ponto percentual: 60,39% = 6039 |
 | `accepts_financing` | bool | |
@@ -170,16 +169,18 @@ Só as colunas que definem o desenho.
 | `from_initial_load` | bool | Já estava na lista na primeira coleta da UF |
 | `status` | text | `active`, `missing`, `removed` |
 | `removed_on` | date | |
-| `geom` | geometry(Point, 4326) | |
+| `lat`, `lon` | double precision | SIRGAS 2000, como o geocodebr devolve. A geometria PostGIS é montada na consulta quando precisar (cruzamento da Etapa 3) |
 | `geo_precision` | text | `number`, `number_approx`, `street`, `district`, `city`, `none` |
 | `geo_radius_m` | int | |
 | `geo_matched_address` | text | Endereço encontrado no cadastro |
 | `geo_found` | bool | Falso quando o cadastro não confirma nem a rua |
 | `census_sector` | text | Código do setor censitário |
 | `address_count` | int | Endereços no mesmo número, segundo o cadastro |
-| `building_key` | text | Chave do endereço agrupado; nulo quando não há número |
+| `building_key` | text | Município, logradouro normalizado e número (`3304557\|RUA X\|106`); nulo quando não há número |
 | `missing_since` | date | Data da primeira ausência; vira `removed_on` na segunda |
 | `hidden` | bool | |
+
+A busca de cidade e bairro (`GET /places`) usa índices GIN de trigramas sobre `lower(immutable_unaccent(city))` e `district`.
 
 **`cities`** — `ibge_code`, `uf`, `name`. Os 5.571 municípios do IBGE, carregados por migração.
 
@@ -187,7 +188,7 @@ Só as colunas que definem o desenho.
 
 **`listing_events`** — `listing_id`, `kind` (`new`, `price_down`, `price_up`, `mode_changed`, `missing`, `removed`, `returned`), `detail` (jsonb), `list_generated_on`, `from_initial_load`.
 
-**`geocode_jobs`** — `listing_id`, `input` (jsonb), `status`, `result` (jsonb), `attempts`.
+**`geocode_jobs`** — `listing_id`, `input` (jsonb), `input_hash`, `status` (`pending`, `running`, `done`, `failed`), `result` (jsonb), `error`, `attempts`, `queued_at`, `applied_at`. O worker Go cria e aplica; o contêiner Python só pega `pending` e grava o resultado. Mudança que não altera o endereço (mesmo `input_hash`) não volta para a fila.
 
 ### 5.2 Raio-X e Radar
 
@@ -271,9 +272,9 @@ Prefixo `/api/v1`. O contrato real é o OpenAPI gerado.
 | Alertas | `GET/POST /saved-searches` · `PATCH/DELETE /saved-searches/{id}` · `GET /notifications` · `POST /notifications/read` |
 | Compartilhar | `POST /listings/{id}/share-links` · `DELETE /share-links/{id}` |
 | Medição | `POST /intent` |
-| Admin | `GET /admin/geo-quality` · `PATCH /admin/listings/{id}` (Etapa 2). A situação da coleta é uma página HTML fora da API (abaixo) |
+| Admin | `PATCH /admin/listings/{id}` (ocultar imóvel; ainda não feito). A coleta e a qualidade da localização são páginas HTML fora da API (abaixo) |
 
-Fora da API: `GET /s/{token}`, `GET /healthz`, `GET /readyz`, `GET /robo`, e o admin da coleta em HTML: `GET /admin` e `POST /admin/collection/{uf}/retry`, com a senha do navegador (`ADMIN_PASSWORD`; vazia, o admin não existe) e conferência de `Origin`. Na Etapa 4 o admin passa para trás do `is_staff`.
+Fora da API: `GET /s/{token}`, `GET /healthz`, `GET /readyz`, `GET /robo`, e o admin em HTML: `GET /admin` (coleta), `POST /admin/collection/{uf}/retry` e `GET /admin/geo` (qualidade da localização: precisão por UF e fila do geocodificador), com a senha do navegador (`ADMIN_PASSWORD`; vazia, o admin não existe) e conferência de `Origin`. Na Etapa 4 o admin passa para trás do `is_staff`.
 
 Regras:
 
@@ -282,6 +283,8 @@ Regras:
 - `POST /auth/code/request` responde igual para e-mail existente e inexistente.
 - O ID de sessão é renovado no login.
 - Dinheiro em centavos inteiros. Erros no formato RFC 9457.
+- `GET /listings/map` é montado na hora (cerca de 70 ms com 25 mil imóveis) e servido com `Cache-Control: public, max-age=300` e `ETag`. Não há tarefa `map_snapshot`.
+- `GET /listings` pagina por cursor opaco (chave da ordenação + `id`), nunca por deslocamento.
 
 ## 7. Tarefas do worker
 
@@ -289,14 +292,12 @@ Regras:
 | --- | --- | --- |
 | `collect_daily` | Diária, às 04:30 de Brasília, só com `COLLECT_ENABLED` | Para cada UF, em sequência e com intervalo: baixa, valida, guarda o arquivo e aplica ao catálogo (compara com o estado atual; grava histórico e eventos) |
 | `collect_uf` | Pelo "reprocessar" do admin | O mesmo, para uma UF, respeitando o limite de tentativas do dia |
-| `geocode_enqueue` | Após a aplicação de um arquivo | Cria tarefas para imóveis novos ou com endereço alterado |
-| `geocode_apply` | Periódica | Aplica os resultados em `listings` |
-| `layers_cross` | Após `geocode_apply` | Cruza os pontos com as camadas oficiais |
+| `geo_sync` | A cada 2 minutos e ao subir o worker | Cria tarefas em `geocode_jobs` para imóveis novos ou com endereço alterado (e grava `building_key`), aplica em `listings` os resultados prontos e devolve para a fila tarefas presas |
+| `layers_cross` | Após `geo_sync` | Cruza os pontos com as camadas oficiais |
 | `buildings_build` | Diária | Recalcula o Radar do Prédio |
 | `area_stats` | Diária | Estatísticas de preço por m² |
 | `clock_build` | Diária | Sobrevivência, preço de saída, risco de esperar, ondas |
 | `sheet_build` | Após qualquer um dos anteriores ou mudança de regras | Recalcula a ficha |
-| `map_snapshot` | Após as coletas | Gera o GeoJSON do mapa |
 | `notify_changes` | Após a aplicação de um arquivo | Avisos para imóveis salvos, incluindo preço-alvo atingido |
 | `saved_search_run` | Diária | Avisos de imóveis novos por busca salva |
 | `daily_digest` | Diária, de manhã | Um e-mail por usuário |
@@ -307,7 +308,7 @@ Todas as tarefas que tocam a Caixa passam por um **disjuntor**: ao detectar bloq
 
 ## 8. Implantação
 
-- **Local:** `docker compose up`. Serviços: `db`, `migrate` (aplica as migrações e termina), `api`, `worker`, `mailpit`; o `geocoder` entra na Etapa 2. O `probe` fica num perfil à parte (`docker compose --profile probe run --rm probe`).
+- **Local:** `docker compose up`. Serviços: `db`, `migrate` (aplica as migrações e termina), `api`, `worker`, `mailpit`. O `geocoder` fica no perfil `geo` (`docker compose --profile geo up`), porque a primeira execução baixa 1,1 GB do cadastro de endereços; no servidor, `COMPOSE_PROFILES=geo` no `.env`. O `probe` fica num perfil à parte (`docker compose --profile probe run --rm probe`).
 - **Produção:** o mesmo Compose com `deploy/compose.server.yaml`, que liga a coleta e monta a pasta `dados/bruto` do host no worker, mais `caddy` (Etapa 6). Uma VPS.
 - **Servidor:** só é escolhido depois do teste de viabilidade, porque há relato de IP de datacenter bloqueado pela Caixa. Candidatos com IP brasileiro: Magalu Cloud, Hostinger Brasil, Locaweb. Preços não verificados.
 - **Dimensão inicial:** 2 a 4 vCPU, 4 a 8 GB de RAM. O geocodificador precisa de 2 a 4 GB só durante o lote (estimativa).
