@@ -1,0 +1,34 @@
+# Acréscimos para o servidor escolhido no teste de viabilidade. Liga a coleta diária.
+#
+#   docker compose -f compose.yaml -f deploy/compose.server.yaml up -d --build
+#
+# Antes de ligar, siga o roteiro de troca em docs/01-estado.md: desligar o cron do
+# coletor, copiar dados/bruto/ sem apagar nada no destino e rodar `app import`.
+#
+# No .env do servidor: BOT_CONTACT, DATA_DIR_HOST (caminho absoluto da pasta dados/bruto),
+# APP_UID e APP_GID (dono dessa pasta: id -u e id -g), DB_PASSWORD, ADMIN_PASSWORD e,
+# quando houver provedor, SMTP_ADDR, SMTP_USER, SMTP_PASSWORD e ALERT_EMAIL_TO.
+
+services:
+  worker:
+    # Grava com o mesmo dono da pasta no servidor; a imagem roda como 10001.
+    user: "${APP_UID:?defina APP_UID no .env}:${APP_GID:?defina APP_GID no .env}"
+    volumes:
+      # Pasta do host, nunca volume nomeado: `docker compose down -v` apagaria os arquivos.
+      - type: bind
+        source: ${DATA_DIR_HOST:?defina DATA_DIR_HOST no .env}
+        target: /dados/bruto
+        bind:
+          create_host_path: false
+    environment:
+      APP_ENV: production
+      COLLECT_ENABLED: "true"
+      DATA_DIR: /dados/bruto
+      BOT_CONTACT: ${BOT_CONTACT:?defina BOT_CONTACT no .env}
+      SMTP_ADDR: ${SMTP_ADDR:-}
+
+  api:
+    environment:
+      APP_ENV: production
+      COLLECT_ENABLED: "true"
+      BOT_CONTACT: ${BOT_CONTACT:?defina BOT_CONTACT no .env}

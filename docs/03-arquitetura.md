@@ -75,13 +75,14 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 
 ```
 /cmd/coletor/main.go          coletor mínimo da Etapa 0: baixa e guarda os arquivos brutos (já existe)
-/cmd/app/main.go              subcomandos: api | worker | probe | seed | openapi
+/cmd/app/main.go              subcomandos: api | worker | probe | import | openapi
 /internal/caixa/              formato da lista, validação e detecção de bloqueio (domínio); http/ faz a requisição
-/internal/platform/           config, clock, db (+ dbtest), log, httpx, webui; mail entra na Etapa 1
+/internal/platform/           config, clock, db (+ dbtest), log, httpx, mail, webui
 /internal/health/             saúde do sistema: /api/v1/health, /healthz, /readyz e a tarefa heartbeat
 /internal/probe/              teste de viabilidade de 7 dias (app probe)
 /internal/botinfo/            identidade do robô, User-Agent e página /robo
-/internal/catalog/            comparação entre dias, histórico, eventos
+/internal/catalog/            leitor da lista, comparação entre dias, coleta, importador, admin;
+                              postgres/, files/ (dados/bruto), jobs/ (River), http/ (página /admin)
 /internal/geo/                normalização de endereço, tarefas de localização, precisão
 /internal/search/             filtros, busca tolerante
 /internal/layers/             camadas oficiais de risco: carga e cruzamento
@@ -307,7 +308,7 @@ Todas as tarefas que tocam a Caixa passam por um **disjuntor**: ao detectar bloq
 ## 8. Implantação
 
 - **Local:** `docker compose up`. Serviços: `db`, `migrate` (aplica as migrações e termina), `api`, `worker`, `mailpit`; o `geocoder` entra na Etapa 2. O `probe` fica num perfil à parte (`docker compose --profile probe run --rm probe`).
-- **Produção:** o mesmo Compose, mais `caddy`. Uma VPS.
+- **Produção:** o mesmo Compose com `deploy/compose.server.yaml`, que liga a coleta e monta a pasta `dados/bruto` do host no worker, mais `caddy` (Etapa 6). Uma VPS.
 - **Servidor:** só é escolhido depois do teste de viabilidade, porque há relato de IP de datacenter bloqueado pela Caixa. Candidatos com IP brasileiro: Magalu Cloud, Hostinger Brasil, Locaweb. Preços não verificados.
 - **Dimensão inicial:** 2 a 4 vCPU, 4 a 8 GB de RAM. O geocodificador precisa de 2 a 4 GB só durante o lote (estimativa).
 - **Custo mensal estimado:** R$ 150 a 250.

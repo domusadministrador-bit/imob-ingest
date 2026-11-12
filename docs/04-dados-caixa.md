@@ -160,7 +160,7 @@ Enquanto o servidor não é escolhido, o coletor mínimo (`cmd/coletor`) roda de
 | **Cadastro de endereços do Censo 2022 (CNEFE, IBGE)**, via `geocodebr` | Localizar o endereço, declarar a precisão, obter setor censitário e contagem de endereços no número | Cobertura nacional. A biblioteca em Python é versão inicial |
 | **Setorização de risco geológico (Serviço Geológico do Brasil)** | Setores de risco alto e muito alto de deslizamento e inundação | Arquivos vetoriais por município, em datas diferentes. **A verificar:** como baixar em lote, formato exato, lista de municípios mapeados |
 | **Mancha da enchente de maio de 2024 no RS** (UFRGS/IPH, no Zenodo: registros 11164050 e 11185049) | Área alagada observada por satélite em 06/05/2024 | Geopackage. **A verificar:** licença de cada arquivo |
-| **Municípios do IBGE** (API de localidades e malha) | Nomes com acento, códigos, centros | Aberta |
+| **Municípios do IBGE** (API de localidades e malha) | Nomes com acento e códigos, carregados pela migração `000003_cities` (5.571 municípios, 11/11/2026). A cidade da lista casa pelo nome sem acento e em maiúsculas: 1.219 de 1.230 cidades da lista de 10/11/2026. No DF, todo imóvel recebe o código de Brasília (a lista usa regiões administrativas); distritos ficam sem código | Aberta |
 | **Google Maps Embed e Street View Metadata** | Vista da rua embutida e data da imagem | Gratuitos, com chave. Usar com as coordenadas do `geocodebr`. A consulta de data é feita na hora, no navegador, e não é guardada |
 | **OpenStreetMap** (mapa base) | Mapa | Exige atribuição |
 

@@ -57,6 +57,9 @@ services:
       DATABASE_URL: *database-url
       BOT_CONTACT: ${BOT_CONTACT:-}
       BOT_INFO_URL: ${BOT_INFO_URL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Fixo: a coleta só liga com deploy/compose.server.yaml, no servidor escolhido.
+      COLLECT_ENABLED: "false"
     ports:
       - "127.0.0.1:${HOST_API_PORT:-8080}:8080"
     healthcheck:
@@ -74,8 +77,16 @@ services:
       DATABASE_URL: *database-url
       BOT_CONTACT: ${BOT_CONTACT:-}
       WORKER_HEARTBEAT_EVERY: ${WORKER_HEARTBEAT_EVERY:-5m}
+      # Fixo: no desenvolvimento o worker nunca baixa a lista da Caixa, nem com
+      # COLLECT_ENABLED=true no .env. Só deploy/compose.server.yaml liga a coleta.
+      COLLECT_ENABLED: "false"
+      SMTP_ADDR: ${SMTP_ADDR:-mailpit:1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-Imob <robo@imob.local>}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-equipe@imob.local}
 
-  # Caixa de e-mail de teste: http://localhost:8025. Ninguém envia e-mail antes da Etapa 1.
+  # Caixa de e-mail de teste: http://localhost:8025. Recebe os avisos à equipe.
   mailpit:
     image: axllent/mailpit:v1.33.1
     restart: unless-stopped

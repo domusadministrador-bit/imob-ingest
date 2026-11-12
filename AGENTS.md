@@ -42,7 +42,7 @@ O vocabulário permitido e a lista de termos proibidos estão em `docs/05-ficha.
 
 | Camada | Escolha |
 | --- | --- |
-| Backend | Go, monólito modular, um binário com os subcomandos `api`, `worker`, `probe`, `seed` |
+| Backend | Go, monólito modular, um binário com os subcomandos `api`, `worker`, `probe`, `import`, `openapi` |
 | HTTP e contrato | `net/http` + huma v2 gerando OpenAPI 3.1 |
 | Banco | PostgreSQL com PostGIS, `pg_trgm` e `unaccent` |
 | Acesso a dados | pgx v5 + sqlc; migrações com golang-migrate (`NNNNNN_nome.up.sql` e `.down.sql` em `db/migration`, pelo Makefile e pelo serviço `migrate` do Compose) |
@@ -158,10 +158,13 @@ make server                          roda a API fora do Docker
 make web-dev                         SPA em http://localhost:5173, com proxy para a API
 make build                           bin/app com a SPA embutida
 make smoke                           sobe o Compose e confere as rotas
+make import                          aplica ao catálogo os arquivos de dados/bruto/ (DATA_DIR)
 make coletor                         compila bin/coletor
 BOT_CONTACT=SEU_EMAIL bin/coletor    baixa a lista das 27 UFs para dados/bruto/ (-ufs RJ,GO,SP)
 ```
 
-Nenhum alvo faz requisição à Caixa. Rodar o coletor e o probe contra o site real são tarefas humanas.
+Nenhum alvo faz requisição à Caixa. Rodar o coletor e o probe contra o site real são tarefas humanas. A coleta pelo worker só liga no servidor, com `deploy/compose.server.yaml`; no `docker compose up` de desenvolvimento ela fica fixa em desligada.
+
+O admin da coleta fica em `/admin`, com a senha de `ADMIN_PASSWORD`.
 
 O coletor sai com código 2 quando detecta bloqueio e fica suspenso por 24 horas. Não remova o arquivo de suspensão para forçar uma nova tentativa.
