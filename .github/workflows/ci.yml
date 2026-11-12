@@ -1,13 +1,14 @@
 # Integração contínua: só chama `make ci`.
 #
+# Só roda quando alguém pede (aba Actions → ci → Run workflow), para não gastar minutos
+# do GitHub Actions. No dia a dia, rode `make ci` localmente.
+#
 # PROIBIDO usar este runner como coletor (AGENTS.md, seção 2). Nenhum passo aqui roda o
 # coletor nem o probe, e nenhum teste faz requisição à Caixa: todos usam servidor local.
 name: ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
