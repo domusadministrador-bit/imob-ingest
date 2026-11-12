@@ -43,6 +43,9 @@ type Config struct {
 
 	// HeartbeatEvery é o intervalo da tarefa de exemplo do worker.
 	HeartbeatEvery time.Duration
+
+	// DataDir é a pasta dos arquivos brutos da lista (dados/bruto). Nunca é apagada.
+	DataDir string
 }
 
 // Load lê e valida a configuração. getenv costuma ser os.Getenv; nos testes, um mapa.
@@ -56,6 +59,7 @@ func Load(getenv func(string) string) (Config, error) {
 		BotInfoURL:     r.str("BOT_INFO_URL", ""),
 		ProbeSourceIP:  r.str("PROBE_SOURCE_IP", ""),
 		HeartbeatEvery: r.duration("WORKER_HEARTBEAT_EVERY", 5*time.Minute),
+		DataDir:        r.str("DATA_DIR", "dados/bruto"),
 	}
 	cfg.LogLevel = r.level("LOG_LEVEL", slog.LevelInfo)
 	rawDatabaseURL := r.str("DATABASE_URL", "")

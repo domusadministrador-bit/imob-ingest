@@ -84,6 +84,10 @@ server:
 coletor:
 	go build -o bin/coletor ./cmd/coletor
 
+# Aplica ao catálogo os arquivos de dados/bruto/ ainda não aplicados (DATA_DIR, DATABASE_URL)
+import:
+	go run ./cmd/app import
+
 # Front (web/)
 
 web/node_modules: web/package-lock.json
@@ -109,5 +113,5 @@ smoke:
 ci: fmt-check vet generate-check test web-check web-build
 
 .PHONY: postgres up down logs migrateup migrateup1 migratedown migratedown1 new_migration \
-	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor \
+	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor import \
 	web-dev web-check web-build build smoke ci

@@ -199,3 +199,11 @@ func (t *ufTx) MarkApplied(ctx context.Context, sha256 string, rows int) error {
 	}
 	return nil
 }
+
+// RegisterSourceFile registra o arquivo bruto; registrar de novo não muda nada.
+func (r *Repository) RegisterSourceFile(ctx context.Context, f catalog.SourceFile) error {
+	collected := f.CollectedAt
+	return sqlc.New(r.pool).RegisterSourceFile(ctx, sqlc.RegisterSourceFileParams{
+		Sha256: f.SHA256, Uf: f.UF, ListGeneratedOn: f.ListDate, Path: f.Path, Bytes: f.Bytes, CollectedAt: &collected,
+	})
+}

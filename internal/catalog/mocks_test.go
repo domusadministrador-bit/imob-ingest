@@ -46,6 +46,68 @@ func (_m *MockRawStore) EXPECT() *MockRawStore_Expecter {
 	return &MockRawStore_Expecter{mock: &_m.Mock}
 }
 
+// List provides a mock function for the type MockRawStore
+func (_mock *MockRawStore) List(ctx context.Context) ([]SourceFile, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for List")
+	}
+
+	var r0 []SourceFile
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]SourceFile, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []SourceFile); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]SourceFile)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRawStore_List_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'List'
+type MockRawStore_List_Call struct {
+	*mock.Call
+}
+
+// List is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockRawStore_Expecter) List(ctx any) *MockRawStore_List_Call {
+	return &MockRawStore_List_Call{Call: _e.mock.On("List", ctx)}
+}
+
+func (_c *MockRawStore_List_Call) Run(run func(ctx context.Context)) *MockRawStore_List_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRawStore_List_Call) Return(sourceFiles []SourceFile, err error) *MockRawStore_List_Call {
+	_c.Call.Return(sourceFiles, err)
+	return _c
+}
+
+func (_c *MockRawStore_List_Call) RunAndReturn(run func(ctx context.Context) ([]SourceFile, error)) *MockRawStore_List_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Read provides a mock function for the type MockRawStore
 func (_mock *MockRawStore) Read(ctx context.Context, path string) ([]byte, error) {
 	ret := _mock.Called(ctx, path)
@@ -148,6 +210,63 @@ type MockRepository_Expecter struct {
 
 func (_m *MockRepository) EXPECT() *MockRepository_Expecter {
 	return &MockRepository_Expecter{mock: &_m.Mock}
+}
+
+// RegisterSourceFile provides a mock function for the type MockRepository
+func (_mock *MockRepository) RegisterSourceFile(ctx context.Context, f SourceFile) error {
+	ret := _mock.Called(ctx, f)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterSourceFile")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, SourceFile) error); ok {
+		r0 = returnFunc(ctx, f)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRepository_RegisterSourceFile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RegisterSourceFile'
+type MockRepository_RegisterSourceFile_Call struct {
+	*mock.Call
+}
+
+// RegisterSourceFile is a helper method to define mock.On call
+//   - ctx context.Context
+//   - f SourceFile
+func (_e *MockRepository_Expecter) RegisterSourceFile(ctx any, f any) *MockRepository_RegisterSourceFile_Call {
+	return &MockRepository_RegisterSourceFile_Call{Call: _e.mock.On("RegisterSourceFile", ctx, f)}
+}
+
+func (_c *MockRepository_RegisterSourceFile_Call) Run(run func(ctx context.Context, f SourceFile)) *MockRepository_RegisterSourceFile_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 SourceFile
+		if args[1] != nil {
+			arg1 = args[1].(SourceFile)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_RegisterSourceFile_Call) Return(err error) *MockRepository_RegisterSourceFile_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRepository_RegisterSourceFile_Call) RunAndReturn(run func(ctx context.Context, f SourceFile) error) *MockRepository_RegisterSourceFile_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // WithUF provides a mock function for the type MockRepository

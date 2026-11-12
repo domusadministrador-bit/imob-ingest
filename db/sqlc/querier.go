@@ -26,6 +26,7 @@ type Querier interface {
 	// UF ao mesmo tempo.
 	LockUF(ctx context.Context, uf string) error
 	MarkSourceFileApplied(ctx context.Context, arg MarkSourceFileAppliedParams) (int64, error)
+	RegisterSourceFile(ctx context.Context, arg RegisterSourceFileParams) error
 	// Todos os imóveis presentes no arquivo, de uma vez só.
 	TouchListings(ctx context.Context, arg TouchListingsParams) error
 	UpdateListing(ctx context.Context, arg []UpdateListingParams) *UpdateListingBatchResults

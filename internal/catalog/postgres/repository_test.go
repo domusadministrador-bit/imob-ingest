@@ -2,8 +2,11 @@ package postgres
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,47 +16,37 @@ import (
 	"golang.org/x/text/encoding/charmap"
 
 	"imob/internal/catalog"
+	"imob/internal/catalog/files"
 	"imob/internal/platform/db/dbtest"
 )
-
-// memRaw é um RawStore em memória.
-type memRaw map[string][]byte
-
-func (m memRaw) Read(_ context.Context, path string) ([]byte, error) {
-	b, ok := m[path]
-	if !ok {
-		return nil, os.ErrNotExist
-	}
-	return b, nil
-}
 
 type fixture struct {
 	t    *testing.T
 	pool *pgxpool.Pool
-	raw  memRaw
+	dir  string
+	repo *Repository
 	svc  *catalog.Service
-	seq  int
 }
 
 func newFixture(t *testing.T) *fixture {
 	pool := dbtest.New(t)
-	raw := memRaw{}
-	return &fixture{t: t, pool: pool, raw: raw, svc: catalog.NewService(raw, NewRepository(pool))}
+	dir := t.TempDir()
+	repo := NewRepository(pool)
+	return &fixture{t: t, pool: pool, dir: dir, repo: repo, svc: catalog.NewService(files.New(dir), repo)}
 }
 
-// row: id;preço;endereço;cidade
+// row: um imóvel no arquivo sintético.
 type row struct {
 	id, city, address string
 	price             int
 }
 
-// apply monta o arquivo da UF na data dada, registra em source_files e aplica.
-func (f *fixture) apply(uf string, day int, rows ...row) catalog.ApplyResult {
+// write grava o arquivo da UF na data dada, no formato do coletor, e anota a hora da
+// coleta em coletas.jsonl.
+func (f *fixture) write(uf string, day int, collectedAt time.Time, rows ...row) catalog.SourceFile {
 	f.t.Helper()
-	f.seq++
-	date := fmt.Sprintf("%02d/11/2026", day)
 	var b strings.Builder
-	b.WriteString("\n Lista de Imóveis da Caixa;;Data de geração:;" + date + ";;;;;;;\n")
+	fmt.Fprintf(&b, "\n Lista de Imóveis da Caixa;;Data de geração:;%02d/11/2026;;;;;;;\n", day)
 	b.WriteString(" N° do imóvel;UF;Cidade;Bairro;Endereço;Preço;Valor de avaliação;Desconto;Financiamento;Descrição;Modalidade de venda;Link de acesso\n\n")
 	for _, r := range rows {
 		city := r.city
@@ -71,18 +64,41 @@ func (f *fixture) apply(uf string, day int, rows ...row) catalog.ApplyResult {
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	sha := fmt.Sprintf("%064x", f.seq)
-	path := fmt.Sprintf("%s/2026-11-%02d_Lista_imoveis_%s_%s.csv", uf, day, uf, sha[len(sha)-8:])
-	f.raw[path] = body
-	listDate := time.Date(2026, 11, day, 0, 0, 0, 0, time.UTC)
-	if _, err := f.pool.Exec(context.Background(),
-		`INSERT INTO source_files (sha256, uf, list_generated_on, path, bytes) VALUES ($1, $2, $3, $4, $5)`,
-		sha, uf, listDate, path, len(body)); err != nil {
+	sum := sha256.Sum256(body)
+	sha := hex.EncodeToString(sum[:])
+	rel := fmt.Sprintf("%s/2026-11-%02d_Lista_imoveis_%s_%s.csv", uf, day, uf, sha[:8])
+	if err := os.MkdirAll(filepath.Join(f.dir, uf), 0o755); err != nil {
 		f.t.Fatal(err)
 	}
-	res, err := f.svc.ApplyFile(context.Background(), catalog.SourceFile{SHA256: sha, UF: uf, ListDate: listDate, Path: path})
+	if err := os.WriteFile(filepath.Join(f.dir, rel), body, 0o644); err != nil {
+		f.t.Fatal(err)
+	}
+	manifest, err := os.OpenFile(filepath.Join(f.dir, "coletas.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
-		f.t.Fatalf("aplicar %s de %s: %v", uf, date, err)
+		f.t.Fatal(err)
+	}
+	defer manifest.Close()
+	fmt.Fprintf(manifest, `{"at":%q,"uf":%q,"status":"ok","sha256":%q,"file":%q}`+"\n",
+		collectedAt.Format(time.RFC3339), uf, sha, rel)
+	return catalog.SourceFile{SHA256: sha, UF: uf, ListDate: time.Date(2026, 11, day, 0, 0, 0, 0, time.UTC),
+		Path: rel, Bytes: int64(len(body)), CollectedAt: collectedAt}
+}
+
+// apply grava, registra e aplica um arquivo, como a coleta ao vivo.
+func (f *fixture) apply(uf string, day int, rows ...row) catalog.ApplyResult {
+	f.t.Helper()
+	file := f.write(uf, day, time.Date(2026, 11, day, 7, 0, 0, 0, time.UTC), rows...)
+	return f.applyFile(file)
+}
+
+func (f *fixture) applyFile(file catalog.SourceFile) catalog.ApplyResult {
+	f.t.Helper()
+	if err := f.repo.RegisterSourceFile(context.Background(), file); err != nil {
+		f.t.Fatal(err)
+	}
+	res, err := f.svc.ApplyFile(context.Background(), file)
+	if err != nil {
+		f.t.Fatalf("aplicar %s: %v", file.Path, err)
 	}
 	return res
 }

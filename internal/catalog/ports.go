@@ -9,6 +9,8 @@ import (
 type RawStore interface {
 	// Read devolve o conteúdo de um arquivo pelo caminho relativo à pasta de dados.
 	Read(ctx context.Context, path string) ([]byte, error)
+	// List devolve todos os arquivos da lista guardados na pasta, em qualquer ordem.
+	List(ctx context.Context) ([]SourceFile, error)
 }
 
 // Repository dá acesso ao catálogo no banco.
@@ -16,6 +18,9 @@ type Repository interface {
 	// WithUF executa fn numa transação com a UF travada: worker, importador e admin
 	// nunca aplicam a mesma UF ao mesmo tempo. Erro em fn desfaz tudo.
 	WithUF(ctx context.Context, uf string, fn func(UFTx) error) error
+	// RegisterSourceFile registra um arquivo bruto em source_files. Registrar de novo
+	// não muda nada.
+	RegisterSourceFile(ctx context.Context, f SourceFile) error
 }
 
 // AppliedFile é o último arquivo aplicado numa UF.

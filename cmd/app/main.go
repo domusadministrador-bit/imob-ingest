@@ -58,6 +58,7 @@ func commands() []command {
 		apiCommand(),
 		workerCommand(),
 		probeCommand(),
+		importCommand(),
 		openapiCommand(),
 	}
 }

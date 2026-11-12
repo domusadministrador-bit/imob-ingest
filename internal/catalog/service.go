@@ -8,10 +8,12 @@ import (
 
 // SourceFile é um arquivo bruto aceito, registrado em source_files.
 type SourceFile struct {
-	SHA256   string
-	UF       string
-	ListDate time.Time
-	Path     string // relativo à pasta de dados
+	SHA256      string
+	UF          string
+	ListDate    time.Time
+	Path        string // relativo à pasta de dados
+	Bytes       int64
+	CollectedAt time.Time
 }
 
 // ApplyResult resume a aplicação de um arquivo.

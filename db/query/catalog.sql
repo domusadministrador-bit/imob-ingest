@@ -63,3 +63,8 @@ VALUES ($1, $2, $3, $4, $5);
 -- name: MarkSourceFileApplied :execrows
 UPDATE source_files SET applied_at = now(), rows = $2
 WHERE sha256 = $1;
+
+-- name: RegisterSourceFile :exec
+INSERT INTO source_files (sha256, uf, list_generated_on, path, bytes, collected_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (sha256) DO NOTHING;

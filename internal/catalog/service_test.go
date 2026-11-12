@@ -121,3 +121,27 @@ func TestApplyFileErrors(t *testing.T) {
 		t.Errorf("erro ao gravar = %v", err)
 	}
 }
+
+// O importador registra e aplica em ordem de coleta e para no primeiro erro.
+func TestImportStopsOnFirstError(t *testing.T) {
+	raw, repo := NewMockRawStore(t), NewMockRepository(t)
+	older := SourceFile{SHA256: "a", UF: "RJ", ListDate: day(6), Path: "RJ/a.csv"}
+	newer := SourceFile{SHA256: "b", UF: "RJ", ListDate: day(7), Path: "RJ/b.csv"}
+	raw.EXPECT().List(mock.Anything).Return([]SourceFile{newer, older}, nil).Once()
+
+	var registered []string
+	repo.EXPECT().RegisterSourceFile(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, f SourceFile) error {
+		registered = append(registered, f.SHA256)
+		return nil
+	}).Once()
+	boom := errors.New("disco")
+	raw.EXPECT().Read(mock.Anything, "RJ/a.csv").Return(nil, boom).Once()
+
+	results, err := NewService(raw, repo).Import(context.Background())
+	if !errors.Is(err, boom) || len(results) != 0 {
+		t.Errorf("resultado %v, erro %v", results, err)
+	}
+	if len(registered) != 1 || registered[0] != "a" {
+		t.Errorf("registrados = %v; o mais antigo vem primeiro e o importador para no erro", registered)
+	}
+}

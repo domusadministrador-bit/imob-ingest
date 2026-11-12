@@ -23,7 +23,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Env != EnvDevelopment || cfg.HTTPAddr != ":8080" || cfg.DatabaseURL != DefaultDatabaseURL {
 		t.Errorf("padrões inesperados: %+v", cfg)
 	}
-	if cfg.LogLevel != slog.LevelInfo || cfg.HeartbeatEvery != 5*time.Minute {
+	if cfg.LogLevel != slog.LevelInfo || cfg.HeartbeatEvery != 5*time.Minute || cfg.DataDir != "dados/bruto" {
 		t.Errorf("padrões inesperados: %+v", cfg)
 	}
 }
@@ -38,6 +38,7 @@ func TestLoadReadsValues(t *testing.T) {
 		"BOT_INFO_URL":           "https://exemplo.com/robo",
 		"PROBE_SOURCE_IP":        "203.0.113.7",
 		"WORKER_HEARTBEAT_EVERY": "2m",
+		"DATA_DIR":               "/dados/bruto",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -51,6 +52,7 @@ func TestLoadReadsValues(t *testing.T) {
 		BotInfoURL:     "https://exemplo.com/robo",
 		ProbeSourceIP:  "203.0.113.7",
 		HeartbeatEvery: 2 * time.Minute,
+		DataDir:        "/dados/bruto",
 	}
 	if cfg != want {
 		t.Errorf("Load =\n%+v\nesperado\n%+v", cfg, want)

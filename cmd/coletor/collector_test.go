@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"imob/internal/caixa"
+	"imob/internal/catalog/files"
 )
 
 func newCollector(t *testing.T, handler http.HandlerFunc) (*Collector, string) {
@@ -217,4 +218,30 @@ func sample(t *testing.T) []byte {
 		t.Fatal(err)
 	}
 	return body
+}
+
+// O importador do catálogo (catalog/files) lê a pasta exatamente como o coletor grava:
+// mesmo nome de arquivo, mesma UF, mesma data e a hora da coleta vinda do coletas.jsonl.
+func TestCatalogReadsWhatTheCollectorWrites(t *testing.T) {
+	body := sample(t)
+	collector, dir := newCollector(t, func(w http.ResponseWriter, r *http.Request) { w.Write(body) })
+	collectedAt := time.Date(2026, 11, 7, 7, 30, 0, 0, time.UTC)
+	collector.Now = func() time.Time { return collectedAt }
+	records, err := collector.Run(context.Background(), []string{"RJ"})
+	if err != nil || records[0].Status != StatusOK {
+		t.Fatalf("coleta = %+v, %v", records, err)
+	}
+
+	got, err := files.New(dir).List(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("%d arquivos listados, esperado 1", len(got))
+	}
+	f := got[0]
+	if f.Path != records[0].File || f.UF != "RJ" || f.SHA256 != records[0].SHA256 ||
+		f.ListDate.Format(time.DateOnly) != "2026-11-06" || !f.CollectedAt.Equal(collectedAt) || f.Bytes != int64(len(body)) {
+		t.Errorf("arquivo listado = %+v, coleta = %+v", f, records[0])
+	}
 }

@@ -275,6 +275,33 @@ func (q *Queries) MarkSourceFileApplied(ctx context.Context, arg MarkSourceFileA
 	return result.RowsAffected(), nil
 }
 
+const registerSourceFile = `-- name: RegisterSourceFile :exec
+INSERT INTO source_files (sha256, uf, list_generated_on, path, bytes, collected_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (sha256) DO NOTHING
+`
+
+type RegisterSourceFileParams struct {
+	Sha256          string
+	Uf              string
+	ListGeneratedOn time.Time
+	Path            string
+	Bytes           int64
+	CollectedAt     *time.Time
+}
+
+func (q *Queries) RegisterSourceFile(ctx context.Context, arg RegisterSourceFileParams) error {
+	_, err := q.db.Exec(ctx, registerSourceFile,
+		arg.Sha256,
+		arg.Uf,
+		arg.ListGeneratedOn,
+		arg.Path,
+		arg.Bytes,
+		arg.CollectedAt,
+	)
+	return err
+}
+
 const touchListings = `-- name: TouchListings :exec
 UPDATE listings SET last_seen_on = $1
 WHERE caixa_id = ANY($2::text[]) AND last_seen_on < $1
