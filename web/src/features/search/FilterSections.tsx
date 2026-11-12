@@ -24,11 +24,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function CheckList({ name, labels, value, onToggle }: {
-  name: string; labels: Record<string, string>; value?: string; onToggle: (v: string) => void;
+function CheckList({ name, labels, value, onToggle, columns = 2 }: {
+  name: string; labels: Record<string, string>; value?: string; onToggle: (v: string) => void; columns?: 1 | 2;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+    <div className={`grid gap-x-4 gap-y-2.5 ${columns === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
       {Object.entries(labels).map(([key, label]) => (
         <div key={key} className="flex items-center gap-2">
           <Checkbox id={`${name}-${key}`} checked={inList(value, key)} onCheckedChange={() => onToggle(key)} />
@@ -50,7 +50,7 @@ export function TypeSection({ params: p, onChange }: SectionProps) {
 export function ModeSection({ params: p, onChange }: SectionProps) {
   return (
     <Section title="Modalidade de venda">
-      <CheckList name="modalidade" labels={modeLabels} value={p.mode} onToggle={(v) => onChange({ mode: toggleInList(p.mode, v) })} />
+      <CheckList name="modalidade" columns={1} labels={modeLabels} value={p.mode} onToggle={(v) => onChange({ mode: toggleInList(p.mode, v) })} />
     </Section>
   );
 }
