@@ -169,4 +169,6 @@ Nenhum alvo faz requisição à Caixa. Rodar o coletor e o probe contra o site r
 
 O admin fica em `/admin` (coleta) e `/admin/geo` (qualidade da localização), com a senha de `ADMIN_PASSWORD`.
 
+Para entrar na SPA durante o desenvolvimento, peça o código em `/entrar` e leia o e-mail no Mailpit, em http://localhost:8025. Fora do Docker e sem `SMTP_ADDR`, o código aparece no log da API.
+
 O coletor sai com código 2 quando detecta bloqueio e fica suspenso por 24 horas. Não remova o arquivo de suspensão para forçar uma nova tentativa.

@@ -77,7 +77,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 /cmd/coletor/main.go          coletor mínimo da Etapa 0: baixa e guarda os arquivos brutos (já existe)
 /cmd/app/main.go              subcomandos: api | worker | probe | import | openapi
 /internal/caixa/              formato da lista, validação e detecção de bloqueio (domínio); http/ faz a requisição
-/internal/platform/           config, clock, db (+ dbtest), log, httpx, mail, webui
+/internal/platform/           config, clock, db (+ dbtest), log, httpx, mail, random, session (scs), webui
 /internal/health/             saúde do sistema: /api/v1/health, /healthz, /readyz e a tarefa heartbeat
 /internal/probe/              teste de viabilidade de 7 dias (app probe)
 /internal/botinfo/            identidade do robô, User-Agent e página /robo
@@ -89,7 +89,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 /internal/building/           Radar do Prédio
 /internal/clock/              Relógio da Caixa: sobrevivência, preço de saída, ondas
 /internal/sheet/              ficha: regras, custo total, resumo
-/internal/auth/               código por e-mail, Google, sessões
+/internal/accounts/           login por código no e-mail (Google depois), conta e organização pessoal; a sessão fica em platform/session
 /internal/orgs/               organizações (pessoa e imobiliária), membros, papéis, convites
 /internal/saved/              imóveis salvos, preço-alvo, notas
 /internal/alerts/             buscas salvas, e-mail diário
@@ -232,7 +232,7 @@ As tabelas abaixo, de `saved_listings` a `events`, pertencem à organização e 
 
 **`login_codes`** — `email`, `code_hash`, `expires_at`, `used_at`, `attempts`. Validade de 15 minutos, uso único.
 
-**`sessions`** — tabela do `scs`.
+**`sessions`** — tabela do `scs` (formato do `pgxstore`: `token`, `data`, `expiry`). Cookie `imob_sessao`: `HttpOnly`, `SameSite=Lax`, `Secure` fora do desenvolvimento, 30 dias.
 
 **`saved_listings`** — `org_id`, `listing_id`, `status` (`watching`, `analyzing`, `bid_sent`, `bought`, `discarded`), `target_price_cents`, `cost_overrides` (jsonb), `added_by`, `assignee_id` (responsável, opcional).
 
@@ -252,9 +252,9 @@ As tabelas abaixo, de `saved_listings` a `events`, pertencem à organização e 
 
 ### 5.6 Isolamento
 
-- Toda consulta a tabela de organização recebe o `org_id` por um tipo `OrgScope` obrigatório na assinatura da função. Não existe consulta "sem escopo" nesses pacotes.
-- Row Level Security ativa nas tabelas de organização, com `SET LOCAL app.org_id` por transação e `FORCE ROW LEVEL SECURITY`. O papel de banco da aplicação não tem `BYPASSRLS`.
-- Um teste percorre todas as rotas registradas com um membro da organização A tentando acessar recursos da B e exige 404. Outro confere que membro comum não executa ação de administrador. Rota nova fora do teste quebra a integração contínua.
+- Toda consulta a tabela de organização recebe o `org_id` por um tipo de escopo obrigatório na assinatura da função (em `internal/saved`, `saved.Scope`). Não existe consulta "sem escopo" nesses pacotes. O escopo sai da sessão e, a cada pedido, confere que o usuário ainda é membro: quem é removido perde o acesso na hora.
+- Row Level Security ativa nas tabelas de organização, com `FORCE ROW LEVEL SECURITY` e uma política por `current_setting('app.org_id')`. Cada operação de organização roda numa transação com `SET LOCAL ROLE imob_app` e `SET LOCAL app.org_id`. O papel `imob_app` (criado na migração, sem login) não é superusuário nem tem `BYPASSRLS`, então a política vale mesmo que uma consulta esqueça o filtro; sem `app.org_id`, a consulta falha. O resto do sistema (coleta, busca, River) segue com o usuário dono das tabelas.
+- As rotas de organização levam a marca `x-org-scoped` no OpenAPI. Um teste (`cmd/app/isolation_test.go`) exige um caso para cada rota marcada: membro da organização A tentando ver ou alterar o que é da B recebe 404, e sem login, 401. Rota nova marcada sem caso quebra o teste. Quando houver papéis além de dono, entra o caso de membro comum contra ação de administrador.
 - Papéis: `owner` faz tudo, inclusive excluir a organização; `admin` gerencia membros e convites; `member` usa imóveis salvos, notas e buscas.
 
 ## 6. API (rascunho)
@@ -266,9 +266,9 @@ Prefixo `/api/v1`. O contrato real é o OpenAPI gerado.
 | Catálogo | `GET /listings` · `GET /listings/map` · `GET /listings/{id}` · `GET /listings/{id}/history` · `GET /listings/{id}/sheet` |
 | Busca | `GET /places?q=` |
 | Relógio | `GET /listings/{id}/clock` · `GET /price-waves?uf=` |
-| Conta | `POST /auth/code/request` · `POST /auth/code/verify` · `GET /auth/google/start` · `GET /auth/google/callback` · `POST /auth/logout` · `GET /me` |
+| Conta | `POST /auth/code/request` · `POST /auth/code/verify` · `POST /auth/logout` · `GET /me` (feitos) · `GET /auth/google/start` · `GET /auth/google/callback` |
 | Organizações | `GET /orgs` · `POST /orgs` (cria imobiliária) · `POST /orgs/{id}/activate` · `GET /orgs/{id}/members` · `PATCH/DELETE /orgs/{id}/members/{userId}` · `GET/POST /orgs/{id}/invites` · `DELETE /orgs/{id}/invites/{inviteId}` · `POST /invites/accept` |
-| Salvos | `GET/POST /saved` · `PATCH/DELETE /saved/{id}` · `GET/POST /saved/{id}/notes` |
+| Salvos | `GET /saved` · `PUT/DELETE /saved/{listing_id}` (feitos) · `PATCH /saved/{listing_id}` · `GET/POST /saved/{listing_id}/notes` |
 | Alertas | `GET/POST /saved-searches` · `PATCH/DELETE /saved-searches/{id}` · `GET /notifications` · `POST /notifications/read` |
 | Compartilhar | `POST /listings/{id}/share-links` · `DELETE /share-links/{id}` |
 | Medição | `POST /intent` |

@@ -144,6 +144,8 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 
 O tenant é a organização. Todo cadastro cria uma organização pessoal de um membro. Uma imobiliária é uma organização de equipe. Não há dois modelos de dados.
 
+**Já feito (antecipado na Etapa 2, a pedido do Vitor):** parte das tarefas 1 a 5 e 12. Login por código, organização pessoal no primeiro acesso, sessão, Row Level Security em `saved_listings`, teste de isolamento e salvar, remover e listar imóveis, com as telas de entrar e de salvos. Faltam: Google, imobiliária, convites e papéis, troca de organização, status, preço-alvo, responsável e notas dos salvos, e as tarefas 6 a 11.
+
 ### Tarefas
 
 1. Migração: `users`, `login_codes`, `sessions`, `orgs`, `memberships`, `invites`, `saved_listings`, `saved_notes`, `saved_searches`, `notifications`, `share_links`, `intents`, `events`. Toda tabela de organização tem `org_id`.

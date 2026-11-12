@@ -12,18 +12,18 @@
 | 1 | Catálogo | **Código pronto; faltam os critérios que dependem de H1 (conferência dos 2%) e de H2 (7 dias de coleta no servidor)** |
 | 2 | Local e busca | **Código pronto** (exceção: começou antes de as Etapas 0 e 1 fecharem); faltam a taxa de 70% com pino e as medições, que dependem dos arquivos de H1 |
 | 3 | Ficha | Não iniciada |
-| 4 | Contas de pessoa e de imobiliária, salvos, alertas, compartilhamento | Não iniciada |
+| 4 | Contas de pessoa e de imobiliária, salvos, alertas, compartilhamento | **Em andamento** (exceção: antecipada a pedido do Vitor). Feito: login por código, organização pessoal, salvar imóveis, isolamento |
 | 5 | Relógio da Caixa | Não iniciada |
 | 6 | Endurecimento e beta aberto | Não iniciada |
 
 ## O que existe
 
-Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etapas 0, 1 e 2. Os ramos `etapa-0` e `etapa-1` ficaram para trás. Comandos no `Makefile` (resumo em `AGENTS.md`, seção 7).
+Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etapas 0, 1 e 2 e o começo da 4. Os ramos `etapa-0` e `etapa-1` ficaram para trás. Comandos no `Makefile` (resumo em `AGENTS.md`, seção 7).
 
 - **Coletor mínimo** (`cmd/coletor`): baixa a lista das 27 UFs para `dados/bruto/`. Para ao primeiro sinal de bloqueio, inclusive HTML no lugar da lista, HTTP 403 e 429. **Ainda não executado contra o site da Caixa.** `internal/caixa` é domínio puro (validação, bloqueio, `Classify`); a requisição fica em `internal/caixa/http`.
 - **Binário `app`** (`cmd/app`): subcomandos `api`, `worker`, `probe`, `import` e `openapi`.
 - **Banco:** migrações do golang-migrate em `db/migration`: extensões, `immutable_unaccent`, `collection_runs`, `source_files`, `probe_requests`, as tabelas do River, os 5.571 municípios do IBGE (`cities`), o catálogo (`listings`, `listing_history`, `listing_events`) e a localização (colunas `lat`, `lon`, `geo_*`, `building_key` em `listings`; fila `geocode_jobs`). Consultas do sqlc em `db/query`, código gerado em `db/sqlc`.
-- **Módulos:** `health` (saúde do sistema; exemplo de referência das camadas), `probe` (teste de viabilidade), `botinfo` (identidade do robô e página `/robo`), `catalog` (Etapa 1), `geo` e `search` (Etapa 2, abaixo).
+- **Módulos:** `health` (saúde do sistema; exemplo de referência das camadas), `probe` (teste de viabilidade), `botinfo` (identidade do robô e página `/robo`), `catalog` (Etapa 1), `geo` e `search` (Etapa 2), `accounts` e `saved` (começo da Etapa 4, abaixo).
 - **Catálogo** (`internal/catalog`):
   - leitor da lista (`ParseList`), conferido contra as 27 listas reais de 10/11/2026;
   - comparação entre dias com as regras de `04-dados-caixa.md`, seção 4, e as do plano da Etapa 1 (carga inicial, truncado, ausente, removido, reaparecido, mudança de UF);
@@ -38,10 +38,17 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
   - contêiner Python com o geocodebr 0.2.0, no perfil `geo` do Compose; só lê e grava `geocode_jobs`. Testes com `make geocoder-test`;
   - página `/admin/geo`: imóveis ativos por precisão e UF, parte com pino (meta de 70%) e a fila do geocodificador.
 - **Busca** (`internal/search`): `GET /api/v1/listings` (filtros, três ordenações, cursor), `GET /api/v1/listings/map` (GeoJSON com cache e ETag) e `GET /api/v1/places?q=` (cidades e bairros por trigramas, sem acento). Com 25 mil imóveis sintéticos: p95 de cerca de 20 ms na lista e 70 ms no mapa.
-- **API:** as rotas acima, mais `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo`. Contrato OpenAPI 3.1 em `web/openapi.json`.
+- **Contas e salvos** (`internal/accounts`, `internal/saved`, migração `000006_accounts`):
+  - login por código de 6 dígitos no e-mail (15 minutos, uso único, só o hash no banco, 5 tentativas, 5 pedidos por hora); o primeiro login cria a organização pessoal; no desenvolvimento, o e-mail chega no Mailpit;
+  - sessão com `scs` no Postgres (`platform/session`); escrita na API vinda de outra origem é recusada;
+  - `GET /saved`, `PUT` e `DELETE /saved/{listing_id}`, com escopo de organização obrigatório e Row Level Security pelo papel `imob_app`;
+  - teste de isolamento em `cmd/app/isolation_test.go`, que exige um caso para cada rota marcada `x-org-scoped`.
+- **API:** as rotas acima, mais `POST /auth/code/request`, `POST /auth/code/verify`, `POST /auth/logout`, `GET /me`, `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo`. Contrato OpenAPI 3.1 em `web/openapi.json`.
 - **Worker:** River com a tarefa de exemplo `heartbeat`, a `geo_sync` e, quando ligada, a coleta diária.
 - **SPA** (`web/`), embutida no binário por `make build`:
-  - `/`: busca com shadcn/ui: campo de lugar, filtros em menus (no celular, numa gaveta), lista paginada e mapa (mapcn sobre MapLibre, base da OpenFreeMap, tema claro e escuro) sincronizados. Filtros, ordem, posição do mapa, área e imóvel selecionado vivem na URL;
+  - barra do topo em todas as páginas: marca, menu (Mapa, Salvos), busca de cidade ou bairro e "Entrar" ou o menu da conta;
+  - `/`: lista à esquerda, mapa no meio (mapcn sobre MapLibre, base da OpenFreeMap, tema claro e escuro) e filtros numa coluna à direita a partir de 1280 px (recolhível; nas telas menores, gaveta);
+  - `/entrar` (código por e-mail) e `/salvos` (imóveis salvos com preço e situação atuais); coração de salvar nos cards e no popup do mapa; Filtros, ordem, posição do mapa, área e imóvel selecionado vivem na URL;
   - no mapa, pontos agrupados; bairro e cidade aparecem como círculo do tamanho da incerteza, nunca como pino; "Buscar nesta área";
   - no celular, filtros recolhidos e botão flutuante para alternar lista e mapa;
   - card com preço, desconto, detalhes, selos "Novo na lista" e "Preço caiu", precisão do local e link para o anúncio oficial; rodapé com a data da lista e a atribuição à Caixa;
@@ -93,6 +100,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 | 11/11/2026 | PRD, arquitetura e etapas atualizados: imobiliárias entram no MVP (Etapa 4). Não afeta as Etapas 0 a 3 |
 | 11/11/2026 | Etapa 1 (código): leitor da lista, comparação entre dias, municípios do IBGE, importador, coleta no worker, avisos por e-mail e admin. A lista real de 10/11/2026 das 27 UFs (22.317 imóveis, lida de um espelho público só como referência) passou inteira pelo leitor; 1.219 de 1.230 cidades casam com o IBGE. Carga inicial de 9 mil imóveis em menos de meio segundo. `make ci` e `make smoke` passam |
 | 11/11/2026 | Etapa 2 (código): endereço normalizado, chave do prédio, fila e aplicação da localização, geocodificador em lote com o geocodebr, `GET /listings`, `/listings/map` e `/places`, tela de busca com lista e mapa, `/admin/geo`. Geocodebr conferido de ponta a ponta com 5 imóveis de Araruama. `make ci` e `make smoke` passam |
+| 11/11/2026 | Front refeito com shadcn/ui e mapcn; layout com lista, mapa e filtros à direita; começo da Etapa 4: login por código, organização pessoal, salvos com Row Level Security e teste de isolamento, telas de entrar e de salvos. `make ci` e `make smoke` passam |
 
 ## Decisões
 
@@ -133,6 +141,11 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 | 11/11/2026 | O mapcn usa os estilos da CARTO por padrão; aqui eles são trocados pela OpenFreeMap, e o worker do MapLibre vem do próprio build, não do unpkg | A CARTO passou a exigir chave de API (conta externa: decisão humana); sem dependência de CDN em produção |
 | 11/11/2026 | As camadas dos imóveis (grupos, pinos e círculos de incerteza) continuam nossas (`ListingLayers.tsx`), ligadas ao mapa do mapcn por `useMap()` | O agrupamento do mapcn desenha todo ponto igual; a regra 8 exige círculo do tamanho da incerteza para bairro e cidade |
 | 11/11/2026 | Admin da localização em `/admin/geo`, HTML como o `/admin`, em vez de `GET /api/v1/admin/geo-quality` | Mesmo padrão da página da coleta; sem tela na SPA |
+| 11/11/2026 | **Etapa 4 começa** pelo login e pelos salvos, antes de as etapas anteriores fecharem | Pedido do Vitor: salvar imóveis, e só com conta ("o sistema só funciona as coisas logado"). O Dashboard fica para uma conversa futura |
+| 11/11/2026 | Row Level Security com `SET LOCAL ROLE imob_app` dentro das transações de organização, e não um usuário de banco separado para a aplicação | O usuário do Compose é superusuário (ignora RLS). Trocar de papel só nas operações de organização isola os dados sem mudar coleta, busca e River; o papel não tem senha nem login |
+| 11/11/2026 | Salvar é `PUT /saved/{listing_id}` (idempotente), no lugar de `POST /saved` | Repetir não duplica; o front não precisa saber se já estava salvo |
+| 11/11/2026 | Código de login guardado como SHA-256 de e-mail + código | O código vale 15 minutos, uma vez, com 5 tentativas; o e-mail no hash impede valores repetidos entre pessoas |
+| 11/11/2026 | Login com Google fica para depois | Precisa de chave no Google Cloud (conta externa: tarefa humana) |
 | 11/11/2026 | **Etapa 2 começa** antes de as Etapas 0 e 1 passarem nos critérios de aceite | Pedido do Vitor ("pode seguir com código"). Os critérios pendentes dependem de H1 e H2, que levam dias |
 | 11/11/2026 | **Exceção à ordem das etapas:** a Etapa 1 começa antes de a Etapa 0 passar nos critérios de aceite. A coleta pelo worker só vai para o servidor depois da decisão do teste de 7 dias | A coleta (H1) e o teste (H2) levam dias e o código da Etapa 1 não depende do resultado deles. Decisão da equipe |
 
@@ -196,6 +209,7 @@ Consultadas na fonte oficial ao instalar.
 | H3 | Criar a chave do Google Maps | Antes da Etapa 3 | [ ] |
 | H4 | Levantar ITBI e custas das cidades com mais imóveis | Etapa 3 | [ ] |
 | H5 | Demonstrar a ficha a 5 prospects | Fim da Etapa 3 | [ ] |
-| H6 | Registrar o domínio; configurar o envio de e-mail | Antes da Etapa 4 | [ ] |
+| H6 | Registrar o domínio; configurar o envio de e-mail (SMTP de um provedor; o login depende dele em produção) | Antes de abrir o login a usuários | [ ] |
+| H10 | Criar o cliente OAuth do Google (login com Google) | Quando o login com Google entrar | [ ] |
 | H7 | Consulta com advogado: textos da ficha, termos, uso dos dados da Caixa | Até a Etapa 6 | [ ] |
 | H8 | Escolher nome e domínio sem "Caixa" | Antes do beta aberto | [ ] |
