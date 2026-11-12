@@ -7,6 +7,8 @@ package sqlc
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -19,6 +21,7 @@ type Querier interface {
 	AdminSaleModeCounts(ctx context.Context) ([]AdminSaleModeCountsRow, error)
 	// Textos de modalidade que o leitor não conhece (seção 3.4 do doc 04).
 	AdminUnknownSaleModes(ctx context.Context) ([]AdminUnknownSaleModesRow, error)
+	ApplyLocation(ctx context.Context, arg []ApplyLocationParams) *ApplyLocationBatchResults
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
 	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
 	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
@@ -30,19 +33,28 @@ type Querier interface {
 	InsertListings(ctx context.Context, arg []InsertListingsParams) (int64, error)
 	ListCitiesByUF(ctx context.Context, uf string) ([]City, error)
 	ListCollectionRunsBetween(ctx context.Context, arg ListCollectionRunsBetweenParams) ([]CollectionRun, error)
+	ListFinishedGeocodeJobs(ctx context.Context, limit int32) ([]ListFinishedGeocodeJobsRow, error)
 	ListListingIDs(ctx context.Context, ids []string) ([]ListListingIDsRow, error)
 	ListListingsByCaixaID(ctx context.Context, ids []string) ([]Listing, error)
 	ListListingsInUF(ctx context.Context, uf string) ([]Listing, error)
+	// Imóveis sem tarefa de localização ou alterados depois da última vez na fila.
+	ListListingsToGeocode(ctx context.Context, limit int32) ([]ListListingsToGeocodeRow, error)
 	ListProbeRequests(ctx context.Context) ([]ProbeRequest, error)
 	ListProbedUFs(ctx context.Context, arg ListProbedUFsParams) ([]string, error)
 	// Trava a UF até o fim da transação: worker, importador e admin nunca aplicam a mesma
 	// UF ao mesmo tempo.
 	LockUF(ctx context.Context, uf string) error
+	MarkGeocodeJobsApplied(ctx context.Context, ids []pgtype.UUID) error
 	MarkSourceFileApplied(ctx context.Context, arg MarkSourceFileAppliedParams) (int64, error)
 	RegisterSourceFile(ctx context.Context, arg RegisterSourceFileParams) error
+	RequeueStuckGeocodeJobs(ctx context.Context, updatedAt time.Time) (int64, error)
+	SetBuildingKey(ctx context.Context, arg []SetBuildingKeyParams) *SetBuildingKeyBatchResults
 	// Todos os imóveis presentes no arquivo, de uma vez só.
 	TouchListings(ctx context.Context, arg TouchListingsParams) error
 	UpdateListing(ctx context.Context, arg []UpdateListingParams) *UpdateListingBatchResults
+	// Cria a tarefa, ou atualiza. Com o mesmo endereço (mesmo hash), a tarefa não volta para
+	// a fila: só queued_at muda.
+	UpsertGeocodeJob(ctx context.Context, arg []UpsertGeocodeJobParams) *UpsertGeocodeJobBatchResults
 }
 
 var _ Querier = (*Queries)(nil)

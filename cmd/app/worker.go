@@ -16,6 +16,9 @@ import (
 	catalogfiles "imob/internal/catalog/files"
 	catalogjobs "imob/internal/catalog/jobs"
 	catalogpg "imob/internal/catalog/postgres"
+	"imob/internal/geo"
+	geojobs "imob/internal/geo/jobs"
+	geopg "imob/internal/geo/postgres"
 	"imob/internal/health"
 	healthjobs "imob/internal/health/jobs"
 	"imob/internal/platform/clock"
@@ -41,7 +44,8 @@ func runWorker(ctx context.Context, e env, _ []string) int {
 
 	workers := river.NewWorkers()
 	river.AddWorker(workers, healthjobs.NewHeartbeatWorker(health.NewService(pool, clock.System{}), e.log))
-	periodic := []*river.PeriodicJob{healthjobs.Periodic(e.cfg.HeartbeatEvery)}
+	river.AddWorker(workers, geojobs.NewSyncWorker(geo.NewService(geopg.NewRepository(pool), clock.System{}), e.log))
+	periodic := []*river.PeriodicJob{healthjobs.Periodic(e.cfg.HeartbeatEvery), geojobs.Periodic(2 * time.Minute)}
 	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}}
 
 	if e.cfg.CollectEnabled {

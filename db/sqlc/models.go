@@ -33,37 +33,46 @@ type CollectionRun struct {
 }
 
 type Listing struct {
-	ID               pgtype.UUID
-	CaixaID          string
-	Uf               string
-	City             string
-	District         string
-	Address          string
-	CityIbge         *int32
-	PriceCents       int64
-	AppraisalCents   int64
-	DiscountBp       int32
-	AcceptsFinancing bool
-	Description      string
-	PropertyType     string
-	AreaTotalDm2     *int64
-	AreaPrivateDm2   *int64
-	AreaLandDm2      *int64
-	Bedrooms         *int32
-	ParkingSpots     *int32
-	SaleMode         string
-	SaleModeText     string
-	SourceUrl        string
-	Extra            []byte
-	FirstSeenOn      time.Time
-	LastSeenOn       time.Time
-	FromInitialLoad  bool
-	Status           string
-	MissingSince     *time.Time
-	RemovedOn        *time.Time
-	Hidden           bool
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	ID                pgtype.UUID
+	CaixaID           string
+	Uf                string
+	City              string
+	District          string
+	Address           string
+	CityIbge          *int32
+	PriceCents        int64
+	AppraisalCents    int64
+	DiscountBp        int32
+	AcceptsFinancing  bool
+	Description       string
+	PropertyType      string
+	AreaTotalDm2      *int64
+	AreaPrivateDm2    *int64
+	AreaLandDm2       *int64
+	Bedrooms          *int32
+	ParkingSpots      *int32
+	SaleMode          string
+	SaleModeText      string
+	SourceUrl         string
+	Extra             []byte
+	FirstSeenOn       time.Time
+	LastSeenOn        time.Time
+	FromInitialLoad   bool
+	Status            string
+	MissingSince      *time.Time
+	RemovedOn         *time.Time
+	Hidden            bool
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Lat               *float64
+	Lon               *float64
+	GeoPrecision      string
+	GeoRadiusM        *int32
+	GeoMatchedAddress *string
+	GeoFound          bool
+	CensusSector      *string
+	AddressCount      *int32
+	BuildingKey       *string
 }
 
 type ProbeRequest struct {

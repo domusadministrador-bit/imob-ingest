@@ -11,11 +11,128 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var (
 	ErrBatchAlreadyClosed = errors.New("batch already closed")
 )
+
+const applyLocation = `-- name: ApplyLocation :batchexec
+UPDATE listings SET
+    lat = $2, lon = $3, geo_precision = $4, geo_radius_m = $5, geo_matched_address = $6,
+    geo_found = $7, census_sector = $8, address_count = $9
+WHERE id = $1
+`
+
+type ApplyLocationBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type ApplyLocationParams struct {
+	ID                pgtype.UUID
+	Lat               *float64
+	Lon               *float64
+	GeoPrecision      string
+	GeoRadiusM        *int32
+	GeoMatchedAddress *string
+	GeoFound          bool
+	CensusSector      *string
+	AddressCount      *int32
+}
+
+func (q *Queries) ApplyLocation(ctx context.Context, arg []ApplyLocationParams) *ApplyLocationBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.Lat,
+			a.Lon,
+			a.GeoPrecision,
+			a.GeoRadiusM,
+			a.GeoMatchedAddress,
+			a.GeoFound,
+			a.CensusSector,
+			a.AddressCount,
+		}
+		batch.Queue(applyLocation, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &ApplyLocationBatchResults{br, len(arg), false}
+}
+
+func (b *ApplyLocationBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *ApplyLocationBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const setBuildingKey = `-- name: SetBuildingKey :batchexec
+UPDATE listings SET building_key = $2
+WHERE id = $1 AND building_key IS DISTINCT FROM $2
+`
+
+type SetBuildingKeyBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type SetBuildingKeyParams struct {
+	ID          pgtype.UUID
+	BuildingKey *string
+}
+
+func (q *Queries) SetBuildingKey(ctx context.Context, arg []SetBuildingKeyParams) *SetBuildingKeyBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.BuildingKey,
+		}
+		batch.Queue(setBuildingKey, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &SetBuildingKeyBatchResults{br, len(arg), false}
+}
+
+func (b *SetBuildingKeyBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *SetBuildingKeyBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
 
 const updateListing = `-- name: UpdateListing :batchexec
 UPDATE listings SET
@@ -115,6 +232,70 @@ func (b *UpdateListingBatchResults) Exec(f func(int, error)) {
 }
 
 func (b *UpdateListingBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const upsertGeocodeJob = `-- name: UpsertGeocodeJob :batchexec
+INSERT INTO geocode_jobs (listing_id, input, input_hash)
+VALUES ($1, $2, $3)
+ON CONFLICT (listing_id) DO UPDATE SET
+    queued_at  = now(),
+    input      = EXCLUDED.input,
+    input_hash = EXCLUDED.input_hash,
+    status     = CASE WHEN geocode_jobs.input_hash = EXCLUDED.input_hash THEN geocode_jobs.status ELSE 'pending' END,
+    result     = CASE WHEN geocode_jobs.input_hash = EXCLUDED.input_hash THEN geocode_jobs.result END,
+    error      = CASE WHEN geocode_jobs.input_hash = EXCLUDED.input_hash THEN geocode_jobs.error END,
+    attempts   = CASE WHEN geocode_jobs.input_hash = EXCLUDED.input_hash THEN geocode_jobs.attempts ELSE 0 END,
+    applied_at = CASE WHEN geocode_jobs.input_hash = EXCLUDED.input_hash THEN geocode_jobs.applied_at END,
+    updated_at = CASE WHEN geocode_jobs.input_hash = EXCLUDED.input_hash THEN geocode_jobs.updated_at ELSE now() END
+`
+
+type UpsertGeocodeJobBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type UpsertGeocodeJobParams struct {
+	ListingID pgtype.UUID
+	Input     []byte
+	InputHash string
+}
+
+// Cria a tarefa, ou atualiza. Com o mesmo endereço (mesmo hash), a tarefa não volta para
+// a fila: só queued_at muda.
+func (q *Queries) UpsertGeocodeJob(ctx context.Context, arg []UpsertGeocodeJobParams) *UpsertGeocodeJobBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ListingID,
+			a.Input,
+			a.InputHash,
+		}
+		batch.Queue(upsertGeocodeJob, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &UpsertGeocodeJobBatchResults{br, len(arg), false}
+}
+
+func (b *UpsertGeocodeJobBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *UpsertGeocodeJobBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
