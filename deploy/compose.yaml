@@ -86,6 +86,23 @@ services:
       MAIL_FROM: ${MAIL_FROM:-Imob <robo@imob.local>}
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-equipe@imob.local}
 
+  # Geocodificador em lote (geocodebr). Só conversa pela tabela geocode_jobs. Fica no perfil
+  # "geo" porque a primeira execução baixa ~1,1 GB do cadastro do IBGE para o cache:
+  #   docker compose --profile geo up -d
+  geocoder:
+    build:
+      context: ../workers-py/geocode
+    image: imob-geocoder
+    profiles: ["geo"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database-url
+    volumes:
+      - geocoder-cache:/cache
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   # Caixa de e-mail de teste: http://localhost:8025. Recebe os avisos à equipe.
   mailpit:
     image: axllent/mailpit:v1.33.1
@@ -109,3 +126,5 @@ services:
 
 volumes:
   db-data:
+  # Cache do cadastro de endereços baixado pelo geocodebr; pode ser apagado e baixado de novo.
+  geocoder-cache:

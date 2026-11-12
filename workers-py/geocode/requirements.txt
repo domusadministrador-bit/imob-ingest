@@ -1,0 +1,5 @@
+# Versões fixas. O geocodebr 0.2.0 (01/10/2026) é anterior ao polars 2.0 (06/10/2026):
+# o polars fica na última 1.x, a que o geocodebr conheceu.
+geocodebr==0.2.0
+polars==1.44.2
+psycopg[binary]==3.3.8

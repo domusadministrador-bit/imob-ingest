@@ -103,6 +103,11 @@ web-check: web/node_modules
 web-build: web/node_modules
 	cd web && npm run build
 
+# Geocodificador (workers-py/geocode): testes dentro da imagem, sem baixar o cadastro
+geocoder-test:
+	docker build -q -t imob-geocoder workers-py/geocode
+	docker run --rm imob-geocoder python -m pytest -q
+
 # Binário com a SPA embutida
 build: web-build
 	go build -tags embedspa -o bin/app ./cmd/app
@@ -114,4 +119,4 @@ ci: fmt-check vet generate-check test web-check web-build
 
 .PHONY: postgres up down logs migrateup migrateup1 migratedown migratedown1 new_migration \
 	sqlc mock openapi generate generate-check fmt fmt-check vet test test-short server coletor import \
-	web-dev web-check web-build build smoke ci
+	web-dev web-check web-build geocoder-test build smoke ci

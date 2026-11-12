@@ -5,6 +5,8 @@
 # Antes de ligar, siga o roteiro de troca em docs/01-estado.md: desligar o cron do
 # coletor, copiar dados/bruto/ sem apagar nada no destino e rodar `app import`.
 #
+# O geocodificador fica no perfil "geo": no .env do servidor, COMPOSE_PROFILES=geo.
+#
 # No .env do servidor: BOT_CONTACT, DATA_DIR_HOST (caminho absoluto da pasta dados/bruto),
 # APP_UID e APP_GID (dono dessa pasta: id -u e id -g), DB_PASSWORD, ADMIN_PASSWORD e,
 # quando houver provedor, SMTP_ADDR, SMTP_USER, SMTP_PASSWORD e ALERT_EMAIL_TO.

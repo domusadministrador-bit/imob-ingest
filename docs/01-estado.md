@@ -104,6 +104,8 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`), que reúne as Etap
 | 11/11/2026 | Coleta no worker desligada por padrão; no Compose de desenvolvimento fica fixa em desligada, e só `deploy/compose.server.yaml` liga | O `docker compose up` de desenvolvimento nunca pode baixar a lista da Caixa |
 | 11/11/2026 | Avisos por e-mail só para bloqueio e UF com falha dois dias seguidos; arquivo truncado e modalidade desconhecida ficam no admin | É o que a tarefa 9 pede; menos ruído |
 | 11/11/2026 | Limitação conhecida: uma carga inicial truncada gera eventos `new` falsos no dia seguinte | A carga inicial não tem arquivo anterior para comparar; aceitável, e o admin mostra o tamanho de cada arquivo |
+| 11/11/2026 | geocodebr 0.2.0 com polars fixado em 1.44.2 | O polars 2.0 saiu cinco dias depois do geocodebr 0.2.0; a combinação nova não foi testada pelo Ipea |
+| 11/11/2026 | Geocodificador no perfil `geo` do Compose (no servidor, `COMPOSE_PROFILES=geo`) | A primeira execução baixa 1,1 GB; um `docker compose up` simples não deve fazer isso |
 | 11/11/2026 | Um ramo só, `dev`, para todo o trabalho; cada commit sobe nele | Pedido do Vitor |
 | 11/11/2026 | **Etapa 2 começa** antes de as Etapas 0 e 1 passarem nos critérios de aceite | Pedido do Vitor ("pode seguir com código"). Os critérios pendentes dependem de H1 e H2, que levam dias |
 | 11/11/2026 | **Exceção à ordem das etapas:** a Etapa 1 começa antes de a Etapa 0 passar nos critérios de aceite. A coleta pelo worker só vai para o servidor depois da decisão do teste de 7 dias | A coleta (H1) e o teste (H2) levam dias e o código da Etapa 1 não depende do resultado deles. Decisão da equipe |
@@ -119,9 +121,9 @@ Não trate estes pontos como fato. Quando verificar, mova para o Registro com o 
 | HTTP 403 ou 429 da Caixa é sempre bloqueio, ou aparece por instabilidade? | Primeiras coletas | Se aparecer, anotar o contexto e decidir com a equipe antes de mudar a regra |
 | Ativos no catálogo = soma das listas do dia, até 2% (critério da Etapa 1) | Com os arquivos de H1 | `make import` e comparar |
 | A Caixa repete um ID em duas UFs ou publica dois arquivos com a mesma data? | Etapa 1, nos primeiros dias | O leitor conta IDs repetidos; o importador registra arquivos da mesma data ignorados |
-| O que `contagem_cnefe` representa em prédios | Etapa 2 | Comparar com prédios conhecidos |
-| Taxa de acerto da localização sem CEP | Etapa 2 | Medir por UF |
-| Memória e tempo do lote de localização | Etapa 2 | Medir |
+| O que `contagem_cnefe` representa em prédios | Etapa 2 | Comparar com prédios conhecidos. Na amostra, um endereço só no bairro veio com 6.005: com precisão de bairro, a contagem é do bairro, não do número |
+| Taxa de acerto da localização sem CEP (meta: 70% no número ou na rua) | Com os arquivos de H1 | `make import`, geocodificador ligado e contar por precisão e por UF. Na amostra de 5 imóveis de Araruama: 1 no número aproximado, 1 na rua, 2 no bairro, 1 só na cidade; tirar o bairro piora |
+| Memória e tempo do lote de localização | Com os arquivos de H1 | Medir num lote de milhares. Medido até agora: primeira execução baixa 1,1 GB do cadastro (fica no cache); lote de 5 endereços em 14 s; 150 MB de memória parado |
 | Setorização de risco: download em lote, formato, municípios cobertos | Etapa 3 | Ler a documentação do Serviço Geológico |
 | Licença dos arquivos da mancha de 2024 | Etapa 3 | Ler os registros no Zenodo |
 | Termos do Google para o painel embutido e a consulta de data | Etapa 3 | Ler os termos; advogado |
