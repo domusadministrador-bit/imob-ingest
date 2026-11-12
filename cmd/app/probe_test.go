@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"imob/internal/caixa"
+	caixahttp "imob/internal/caixa/http"
 	"imob/internal/platform/config"
 	"imob/internal/platform/db/dbtest"
 	applog "imob/internal/platform/log"
@@ -39,7 +39,7 @@ func TestCaixaFetcherMapsOutcomes(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			server := httptest.NewServer(c.handler)
 			defer server.Close()
-			f := caixaFetcher{client: caixa.NewHTTPClient(), baseURL: server.URL, userAgent: "ImobBot/teste", log: applog.Discard()}
+			f := caixaFetcher{client: caixahttp.NewHTTPClient(), baseURL: server.URL, userAgent: "ImobBot/teste", log: applog.Discard()}
 
 			got := f.Fetch(context.Background(), "RJ")
 			if got.Outcome != c.want {

@@ -8,14 +8,9 @@ import (
 
 const modulePath = "imob"
 
-// exemptModules são dispensados das regras do pacote raiz.
-//
-// caixa: junta domínio, download e gravação em disco num pacote só. Funciona e está
-// testado; o AGENTS.md ("Código que já existe") manda separar na Etapa 1, ao criar
-// internal/catalog. Tire daqui quando isso acontecer.
-var exemptModules = map[string]bool{
-	"caixa": true,
-}
+// exemptModules são dispensados das regras do pacote raiz. Hoje, nenhum: o caixa foi
+// separado em domínio (internal/caixa) e rede (internal/caixa/http) na Etapa 1.
+var exemptModules = map[string]bool{}
 
 func TestArchitecture(t *testing.T) {
 	found, err := checkArchitecture(".", modulePath, exemptModules)

@@ -114,7 +114,7 @@ A regra central: **as dependências apontam para dentro.** Regra de negócio nã
 
 ### Código que já existe
 
-`internal/caixa` junta validação da lista (domínio), download (adaptador HTTP) e gravação em disco (adaptador de arquivos) num pacote só. Funciona e está testado. Não reescreva agora: ao criar `internal/catalog` na Etapa 1, separe a validação e o parser como domínio puro e deixe download e armazenamento atrás de portas.
+Separado na Etapa 1. `internal/caixa` é domínio puro: UFs, endereço da lista, validação, detecção de bloqueio e `Classify`. A requisição fica em `internal/caixa/http`. O `Collector` do coletor mínimo mora em `cmd/coletor`, até o worker assumir a coleta no servidor. O leitor completo da lista (`ParseList`) é do domínio de `internal/catalog`, o único que o usa.
 
 ## 6. Como trabalhar
 

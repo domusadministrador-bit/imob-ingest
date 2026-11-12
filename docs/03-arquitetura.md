@@ -76,7 +76,7 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
 ```
 /cmd/coletor/main.go          coletor mínimo da Etapa 0: baixa e guarda os arquivos brutos (já existe)
 /cmd/app/main.go              subcomandos: api | worker | probe | seed | openapi
-/internal/caixa/              download, validação e parser da lista (já existe em parte)
+/internal/caixa/              formato da lista, validação e detecção de bloqueio (domínio); http/ faz a requisição
 /internal/platform/           config, clock, db (+ dbtest), log, httpx, webui; mail entra na Etapa 1
 /internal/health/             saúde do sistema: /api/v1/health, /healthz, /readyz e a tarefa heartbeat
 /internal/probe/              teste de viabilidade de 7 dias (app probe)

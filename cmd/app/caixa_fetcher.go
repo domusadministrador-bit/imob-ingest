@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"imob/internal/caixa"
+	caixahttp "imob/internal/caixa/http"
 	"imob/internal/probe"
 )
 
@@ -19,7 +20,7 @@ type caixaFetcher struct {
 }
 
 func (f caixaFetcher) Fetch(ctx context.Context, uf string) probe.FetchResult {
-	r := caixa.Fetch(ctx, f.client, f.baseURL, uf, f.userAgent)
+	r := caixahttp.Fetch(ctx, f.client, f.baseURL, uf, f.userAgent)
 	result := probe.FetchResult{
 		URL:         r.URL,
 		HTTPStatus:  r.HTTPStatus,

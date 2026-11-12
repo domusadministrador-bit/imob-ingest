@@ -1,4 +1,4 @@
-package caixa
+package main
 
 import (
 	"bufio"
@@ -13,10 +13,12 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"imob/internal/caixa"
+	caixahttp "imob/internal/caixa/http"
 )
 
 const (
-	maxBodyBytes  = 64 << 20 // a maior lista (RJ) tem poucos MB; 64 MB é folga
 	manifestName  = "coletas.jsonl"
 	breakerName   = "bloqueado-ate.txt"
 	breakerPeriod = 24 * time.Hour
@@ -73,7 +75,7 @@ func (c *Collector) client() *http.Client {
 	if c.Client != nil {
 		return c.Client
 	}
-	return NewHTTPClient()
+	return caixahttp.NewHTTPClient()
 }
 
 // BlockedUntil devolve até quando a coleta está suspensa por um bloqueio anterior.
@@ -91,10 +93,10 @@ func (c *Collector) BlockedUntil() (time.Time, bool) {
 }
 
 // Run coleta as UFs informadas, em sequência. Ao primeiro sinal de bloqueio, grava a
-// suspensão de 24 horas e devolve ErrBlocked sem tentar as UFs restantes.
+// suspensão de 24 horas e devolve caixa.ErrBlocked sem tentar as UFs restantes.
 func (c *Collector) Run(ctx context.Context, ufs []string) ([]Record, error) {
 	if until, blocked := c.BlockedUntil(); blocked {
-		return nil, fmt.Errorf("%w: coleta suspensa até %s", ErrBlocked, until.Format(time.RFC3339))
+		return nil, fmt.Errorf("%w: coleta suspensa até %s", caixa.ErrBlocked, until.Format(time.RFC3339))
 	}
 	if err := os.MkdirAll(c.Dir, 0o755); err != nil {
 		return nil, err
@@ -132,7 +134,7 @@ func (c *Collector) Run(ctx context.Context, ufs []string) ([]Record, error) {
 		if rec.Status == StatusBlocked {
 			until := c.now().Add(breakerPeriod)
 			_ = os.WriteFile(filepath.Join(c.Dir, breakerName), []byte(until.Format(time.RFC3339)+"\n"), 0o644)
-			return records, fmt.Errorf("%w em %s: coleta suspensa até %s", ErrBlocked, uf, until.Format(time.RFC3339))
+			return records, fmt.Errorf("%w em %s: coleta suspensa até %s", caixa.ErrBlocked, uf, until.Format(time.RFC3339))
 		}
 	}
 	return records, nil
@@ -141,15 +143,15 @@ func (c *Collector) Run(ctx context.Context, ufs []string) ([]Record, error) {
 func (c *Collector) collectUF(ctx context.Context, uf string, known map[string]string) Record {
 	rec := Record{At: c.now().UTC(), UF: uf, Status: StatusFailed}
 
-	resp := Fetch(ctx, c.client(), c.BaseURL, uf, c.UserAgent)
+	resp := caixahttp.Fetch(ctx, c.client(), c.BaseURL, uf, c.UserAgent)
 	rec.HTTPStatus = resp.HTTPStatus
 	rec.Bytes = len(resp.Body)
 	switch resp.Outcome {
-	case OutcomeBlocked:
+	case caixa.OutcomeBlocked:
 		rec.Status = StatusBlocked
 		rec.Error = resp.Err.Error()
 		return rec
-	case OutcomeFailed:
+	case caixa.OutcomeFailed:
 		rec.Error = resp.Err.Error()
 		return rec
 	}

@@ -1,11 +1,14 @@
-package caixa
+package caixahttp
 
 import (
 	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
+
+	"imob/internal/caixa"
 )
 
 func TestFetchClassifiesResponses(t *testing.T) {
@@ -13,31 +16,31 @@ func TestFetchClassifiesResponses(t *testing.T) {
 	cases := []struct {
 		name    string
 		handler http.HandlerFunc
-		want    Outcome
+		want    caixa.Outcome
 		wantErr error
 	}{
 		{"lista válida", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/csv")
 			w.Write(body)
-		}, OutcomeValid, nil},
+		}, caixa.OutcomeValid, nil},
 		{"página de desafio", func(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte("<html>Radware Bot Manager</html>"))
-		}, OutcomeBlocked, ErrBlocked},
+		}, caixa.OutcomeBlocked, caixa.ErrBlocked},
 		{"HTML genérico", func(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte("<!doctype html><p>Aguarde</p>"))
-		}, OutcomeBlocked, ErrBlocked},
+		}, caixa.OutcomeBlocked, caixa.ErrBlocked},
 		{"proibido", func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
-		}, OutcomeBlocked, ErrBlocked},
+		}, caixa.OutcomeBlocked, caixa.ErrBlocked},
 		{"redirecionamento", func(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "https://validate.perfdrive.com/x", http.StatusFound)
-		}, OutcomeBlocked, ErrBlocked},
+		}, caixa.OutcomeBlocked, caixa.ErrBlocked},
 		{"erro do servidor", func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bad Gateway", http.StatusBadGateway)
-		}, OutcomeFailed, nil},
+		}, caixa.OutcomeFailed, nil},
 		{"conteúdo que não é lista", func(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte("a;b;c\n"))
-		}, OutcomeFailed, ErrInvalid},
+		}, caixa.OutcomeFailed, caixa.ErrInvalid},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -51,7 +54,7 @@ func TestFetchClassifiesResponses(t *testing.T) {
 			if c.wantErr != nil && !errors.Is(resp.Err, c.wantErr) {
 				t.Errorf("erro = %v, esperado %v", resp.Err, c.wantErr)
 			}
-			if resp.Outcome == OutcomeValid {
+			if resp.Outcome == caixa.OutcomeValid {
 				if resp.Err != nil || resp.Meta.Rows != 5 || resp.Meta.GeneratedOn != "2026-11-06" || resp.ContentType != "text/csv" {
 					t.Errorf("resposta válida incompleta: %+v", resp)
 				}
@@ -86,7 +89,7 @@ func TestFetchSendsUserAgentAndDoesNotFollowRedirects(t *testing.T) {
 	if agent != "ImobBot/0.1 (contato: x)" {
 		t.Errorf("user-agent = %q", agent)
 	}
-	if resp.HTTPStatus != http.StatusFound || resp.Outcome != OutcomeBlocked {
+	if resp.HTTPStatus != http.StatusFound || resp.Outcome != caixa.OutcomeBlocked {
 		t.Errorf("resposta = %+v", resp)
 	}
 }
@@ -97,7 +100,16 @@ func TestFetchNetworkError(t *testing.T) {
 	server.Close() // nada escutando nesse endereço
 
 	resp := Fetch(context.Background(), NewHTTPClient(), url, "AC", "ImobBot/teste")
-	if resp.Outcome != OutcomeFailed || resp.HTTPStatus != 0 || resp.Err == nil {
+	if resp.Outcome != caixa.OutcomeFailed || resp.HTTPStatus != 0 || resp.Err == nil {
 		t.Errorf("resposta = %+v, esperado falha sem status HTTP", resp)
 	}
+}
+
+func sample(t *testing.T) []byte {
+	t.Helper()
+	body, err := os.ReadFile("../testdata/Lista_imoveis_RJ_amostra.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return body
 }

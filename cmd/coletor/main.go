@@ -79,7 +79,7 @@ func main() {
 		}
 	}
 
-	collector := &caixa.Collector{
+	collector := &Collector{
 		BaseURL:   *base,
 		UserAgent: bot.UserAgent(),
 		Dir:       *dir,
@@ -102,7 +102,7 @@ func main() {
 		counts[status]++
 	}
 	log.Printf("resumo: %d novas, %d sem alteração, %d com falha, %d bloqueadas (de %d UFs)",
-		counts[caixa.StatusOK], counts[caixa.StatusUnchanged], counts[caixa.StatusFailed], counts[caixa.StatusBlocked], len(ufs))
+		counts[StatusOK], counts[StatusUnchanged], counts[StatusFailed], counts[StatusBlocked], len(ufs))
 
 	switch {
 	case errors.Is(err, caixa.ErrBlocked):
@@ -112,7 +112,7 @@ func main() {
 	case err != nil:
 		log.Printf("interrompido: %v", err)
 		os.Exit(1)
-	case counts[caixa.StatusFailed] > 0:
+	case counts[StatusFailed] > 0:
 		os.Exit(1)
 	}
 }

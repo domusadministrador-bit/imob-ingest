@@ -9,6 +9,7 @@ import (
 	"imob/db/sqlc"
 	"imob/internal/botinfo"
 	"imob/internal/caixa"
+	caixahttp "imob/internal/caixa/http"
 	"imob/internal/platform/clock"
 	"imob/internal/platform/db"
 	"imob/internal/probe"
@@ -55,7 +56,7 @@ func runProbe(ctx context.Context, e env, args []string, baseURL string) int {
 	}
 	defer pool.Close()
 
-	fetcher := caixaFetcher{client: caixa.NewHTTPClient(), baseURL: baseURL, userAgent: bot.UserAgent(), log: e.log}
+	fetcher := caixaFetcher{client: caixahttp.NewHTTPClient(), baseURL: baseURL, userAgent: bot.UserAgent(), log: e.log}
 	svc := probe.NewService(fetcher, probepg.NewRepository(sqlc.New(pool)), clock.System{}, caixa.UFs, loc, e.cfg.ProbeSourceIP)
 
 	if args[0] == "report" {
