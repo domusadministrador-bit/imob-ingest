@@ -9,7 +9,8 @@ import (
 	"imob/internal/platform/db/dbtest"
 )
 
-var initTables = []string{"collection_runs", "source_files", "probe_requests", "river_job", "river_leader", "river_queue"}
+var initTables = []string{"collection_runs", "source_files", "probe_requests", "river_job", "river_leader", "river_queue",
+	"cities", "listings", "listing_history", "listing_events"}
 
 // Ida, volta e ida de novo de todas as migrações, num banco vazio.
 func TestMigrationsUpDownUp(t *testing.T) {
@@ -96,5 +97,17 @@ func assertInitSchema(t *testing.T, pool *pgxpool.Pool, present bool) {
 	}
 	if fn != present {
 		t.Errorf("função immutable_unaccent: existe = %v, esperado %v", fn, present)
+	}
+}
+
+func TestCitiesLoaded(t *testing.T) {
+	pool := dbtest.New(t)
+	var n int
+	var brasilia string
+	if err := pool.QueryRow(context.Background(), `SELECT count(*), (SELECT name FROM cities WHERE ibge_code = 5300108) FROM cities`).Scan(&n, &brasilia); err != nil {
+		t.Fatal(err)
+	}
+	if n != 5571 || brasilia != "Brasília" {
+		t.Errorf("cities: %d municípios, 5300108 = %q", n, brasilia)
 	}
 }

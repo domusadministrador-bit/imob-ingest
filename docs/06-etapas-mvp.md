@@ -62,7 +62,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 4. Proteções: carga inicial sem evento `new`; arquivo com menos de 50% das linhas não remove ninguém; `missing` antes de `removed`.
 5. **Importador do histórico:** comando que lê `dados/bruto/` em ordem de data e aplica a comparação dia a dia. É assim que os arquivos guardados desde a Etapa 0 entram no banco.
 6. Tarefas `collect_uf` e `diff_uf` no worker, substituindo o agendamento manual do coletor. O disjuntor de bloqueio passa a valer para o worker.
-7. Tabela de municípios do IBGE carregada por `app seed`; `city_ibge` preenchido por nome normalizado e UF.
+7. Tabela de municípios do IBGE carregada por migração (`000003_cities`, gerada da API de localidades); `city_ibge` preenchido por nome normalizado e UF. No DF, todo imóvel recebe o código de Brasília (a lista usa regiões administrativas).
 8. Admin, protegido por senha de ambiente: situação da coleta por UF, falhas com reprocessar, contagens por modalidade.
 9. E-mail à equipe quando uma UF falha dois dias seguidos ou quando há bloqueio.
 

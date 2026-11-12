@@ -143,7 +143,7 @@ Só as colunas que definem o desenho.
 
 **`collection_runs`** — `id`, `uf`, `started_at`, `finished_at`, `status` (`ok`, `unchanged`, `failed`, `blocked`), `http_status`, `bytes`, `file_sha256`, `list_generated_on`, `rows`, `error`, `is_initial_load`.
 
-**`source_files`** — `sha256`, `uf`, `list_generated_on`, `path`, `bytes`. O arquivo bruto de cada coleta aceita. **Nunca apagar:** é a matéria-prima do Relógio.
+**`source_files`** — `sha256`, `uf`, `list_generated_on`, `path` (relativo à pasta de dados), `bytes`, `rows`, `collected_at`, `applied_at`. O arquivo bruto de cada coleta aceita. **Nunca apagar:** é a matéria-prima do Relógio.
 
 **`listings`**
 
@@ -155,13 +155,15 @@ Só as colunas que definem o desenho.
 | `city_ibge` | int | Código do município |
 | `search_text` | text gerado | Texto sem acento e em minúsculas, com índice GIN de trigramas |
 | `price_cents`, `appraisal_cents` | bigint | Valor mínimo de venda e avaliação |
-| `discount_pct` | numeric(5,2) | |
+| `discount_bp` | int | Centésimos de ponto percentual: 60,39% = 6039 |
 | `accepts_financing` | bool | |
 | `description` | text | |
 | `property_type` | text | `house`, `apartment`, `land`, `commercial`, `other` |
-| `area_total_m2`, `area_private_m2`, `area_land_m2` | numeric | Nulo quando zero ou ausente |
+| `area_total_dm2`, `area_private_dm2`, `area_land_dm2` | bigint | Em dm² (52,01 m² = 5201). Nulo quando zero ou ausente |
 | `bedrooms`, `parking_spots` | int | |
 | `sale_mode` | text | |
+| `sale_mode_text` | text | O texto da modalidade como veio |
+| `extra` | jsonb | Colunas da lista que o leitor não conhece |
 | `source_url` | text | |
 | `first_seen_on`, `last_seen_on` | date | Datas de geração da lista |
 | `from_initial_load` | bool | Já estava na lista na primeira coleta da UF |
@@ -175,9 +177,12 @@ Só as colunas que definem o desenho.
 | `census_sector` | text | Código do setor censitário |
 | `address_count` | int | Endereços no mesmo número, segundo o cadastro |
 | `building_key` | text | Chave do endereço agrupado; nulo quando não há número |
+| `missing_since` | date | Data da primeira ausência; vira `removed_on` na segunda |
 | `hidden` | bool | |
 
-**`listing_history`** — `listing_id`, `list_generated_on`, `price_cents`, `discount_pct`, `sale_mode`. Uma linha por mudança e na primeira aparição.
+**`cities`** — `ibge_code`, `uf`, `name`. Os 5.571 municípios do IBGE, carregados por migração.
+
+**`listing_history`** — `listing_id`, `list_generated_on`, `price_cents`, `discount_bp`, `sale_mode`. Uma linha por mudança e na primeira aparição.
 
 **`listing_events`** — `listing_id`, `kind` (`new`, `price_down`, `price_up`, `mode_changed`, `missing`, `removed`, `returned`), `detail` (jsonb), `list_generated_on`, `from_initial_load`.
 
