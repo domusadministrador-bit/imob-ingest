@@ -22,3 +22,4 @@ packages:
   imob/internal/health/http: {}
   imob/internal/probe: {}
   imob/internal/health/jobs: {}
+  imob/internal/catalog: {}

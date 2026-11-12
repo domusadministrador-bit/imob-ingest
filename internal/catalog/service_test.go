@@ -1,0 +1,123 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/mock"
+)
+
+var rjFile = SourceFile{SHA256: "abc", UF: "RJ", Path: "RJ/2026-11-07_Lista_imoveis_RJ_abc.csv"}
+
+type applyMocks struct {
+	raw  *MockRawStore
+	repo *MockRepository
+	tx   *MockUFTx
+	svc  *Service
+}
+
+// newApplyMocks prepara o arquivo com os imóveis dados e a transação da UF.
+func newApplyMocks(t *testing.T, generatedOn string, rows ...string) applyMocks {
+	m := applyMocks{raw: NewMockRawStore(t), repo: NewMockRepository(t), tx: NewMockUFTx(t)}
+	m.raw.EXPECT().Read(mock.Anything, rjFile.Path).Return(listFile(t, generatedOn, header, rows...), nil).Once()
+	m.repo.EXPECT().WithUF(mock.Anything, "RJ", mock.Anything).RunAndReturn(
+		func(ctx context.Context, uf string, fn func(UFTx) error) error { return fn(m.tx) }).Once()
+	m.svc = NewService(m.raw, m.repo)
+	return m
+}
+
+func (m applyMocks) expectState(last *AppliedFile, inUF []Listing) {
+	if last == nil {
+		m.tx.EXPECT().LastApplied(mock.Anything).Return(AppliedFile{}, false, nil).Once()
+	} else {
+		m.tx.EXPECT().LastApplied(mock.Anything).Return(*last, true, nil).Once()
+	}
+	m.tx.EXPECT().ListingsInUF(mock.Anything).Return(inUF, nil).Once()
+	m.tx.EXPECT().ListingsByCaixaID(mock.Anything, mock.Anything).Return(nil, nil).Once()
+	m.tx.EXPECT().Cities(mock.Anything).Return([]City{{3300209, "RJ", "Araruama"}}, nil).Once()
+}
+
+func TestApplyFileInitialLoad(t *testing.T) {
+	m := newApplyMocks(t, "06/11/2026", row("1", nil), row("2", nil))
+	m.expectState(nil, nil)
+	m.tx.EXPECT().Save(mock.Anything, mock.MatchedBy(func(f FileInfo) bool { return f.Initial && f.ListDate.Equal(day(6)) }),
+		mock.MatchedBy(func(ch Changes) bool { return len(ch.New) == 2 && len(ch.Events) == 0 })).Return(nil).Once()
+	m.tx.EXPECT().MarkApplied(mock.Anything, "abc", 2).Return(nil).Once()
+
+	res, err := m.svc.ApplyFile(context.Background(), rjFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Applied || !res.Initial || res.New != 2 || res.Rows != 2 {
+		t.Errorf("resultado = %+v", res)
+	}
+}
+
+// Arquivo da mesma data ou mais antigo que o último aplicado não muda nada.
+func TestApplyFileSkipsSameOrOlderDate(t *testing.T) {
+	for _, generatedOn := range []string{"07/11/2026", "05/11/2026"} {
+		m := newApplyMocks(t, generatedOn, row("1", nil))
+		m.tx.EXPECT().LastApplied(mock.Anything).Return(AppliedFile{ListDate: day(7), Rows: 1}, true, nil).Once()
+		// Sem expectativa de Save nem de MarkApplied: chamar qualquer um faz o teste falhar.
+
+		res, err := m.svc.ApplyFile(context.Background(), rjFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Applied || res.Skipped == "" {
+			t.Errorf("lista de %s: resultado = %+v", generatedOn, res)
+		}
+	}
+}
+
+func TestApplyFileTruncated(t *testing.T) {
+	m := newApplyMocks(t, "08/11/2026", row("1", nil))
+	inUF := []Listing{listing(item("1", 100), StatusActive, 6, false), listing(item("2", 100), StatusActive, 6, false),
+		listing(item("3", 100), StatusActive, 6, false)}
+	m.expectState(&AppliedFile{ListDate: day(7), Rows: 3}, inUF)
+	m.tx.EXPECT().Save(mock.Anything, mock.Anything, mock.MatchedBy(func(ch Changes) bool { return ch.Truncated })).Return(nil).Once()
+	m.tx.EXPECT().MarkApplied(mock.Anything, "abc", 1).Return(nil).Once()
+
+	res, err := m.svc.ApplyFile(context.Background(), rjFile)
+	if err != nil || !res.Truncated || res.Initial {
+		t.Errorf("resultado = %+v, erro %v", res, err)
+	}
+}
+
+// Só os números que não estão entre os imóveis da UF são procurados no resto do banco.
+func TestApplyFileLooksUpOnlyUnknownIDs(t *testing.T) {
+	m := newApplyMocks(t, "08/11/2026", row("1", nil), row("7", nil))
+	m.tx.EXPECT().LastApplied(mock.Anything).Return(AppliedFile{ListDate: day(7), Rows: 1}, true, nil).Once()
+	m.tx.EXPECT().ListingsInUF(mock.Anything).Return([]Listing{listing(item("1", 100), StatusActive, 6, false)}, nil).Once()
+	m.tx.EXPECT().ListingsByCaixaID(mock.Anything, []string{"7"}).Return(nil, nil).Once()
+	m.tx.EXPECT().Cities(mock.Anything).Return(nil, nil).Once()
+	m.tx.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+	m.tx.EXPECT().MarkApplied(mock.Anything, "abc", 2).Return(nil).Once()
+
+	if _, err := m.svc.ApplyFile(context.Background(), rjFile); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestApplyFileErrors(t *testing.T) {
+	boom := errors.New("disco")
+	raw := NewMockRawStore(t)
+	raw.EXPECT().Read(mock.Anything, mock.Anything).Return(nil, boom).Once()
+	if _, err := NewService(raw, NewMockRepository(t)).ApplyFile(context.Background(), rjFile); !errors.Is(err, boom) {
+		t.Errorf("erro de leitura = %v", err)
+	}
+
+	raw = NewMockRawStore(t)
+	raw.EXPECT().Read(mock.Anything, mock.Anything).Return([]byte("<html>"), nil).Once()
+	if _, err := NewService(raw, NewMockRepository(t)).ApplyFile(context.Background(), rjFile); !errors.Is(err, ErrNotAList) {
+		t.Errorf("arquivo que não é lista = %v", err)
+	}
+
+	m := newApplyMocks(t, "08/11/2026", row("1", nil))
+	m.expectState(&AppliedFile{ListDate: day(7), Rows: 1}, nil)
+	m.tx.EXPECT().Save(mock.Anything, mock.Anything, mock.Anything).Return(boom).Once()
+	if _, err := m.svc.ApplyFile(context.Background(), rjFile); !errors.Is(err, boom) {
+		t.Errorf("erro ao gravar = %v", err)
+	}
+}
