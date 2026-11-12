@@ -94,3 +94,32 @@ func TestSyncThroughPostgres(t *testing.T) {
 		t.Errorf("chave do prédio depois da mudança = %s", got)
 	}
 }
+
+func TestQualityCounts(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.New(t)
+	repo := NewRepository(pool)
+	for _, id := range []string{"1", "2", "3", "4"} {
+		insertListing(t, pool, id, "R REX, N. "+id)
+	}
+	if _, err := pool.Exec(ctx, `
+		UPDATE listings SET geo_precision = CASE caixa_id WHEN '1' THEN 'number' WHEN '2' THEN 'number' ELSE 'district' END;
+		UPDATE listings SET status = 'removed', removed_on = '2026-11-08' WHERE caixa_id = '4';
+		INSERT INTO geocode_jobs (listing_id, input, input_hash, status)
+		SELECT id, '{}', caixa_id, CASE caixa_id WHEN '1' THEN 'done' ELSE 'pending' END FROM listings`); err != nil {
+		t.Fatal(err)
+	}
+
+	counts, err := repo.PrecisionCounts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []geo.PrecisionCount{{UF: "RJ", Precision: "district", Listings: 1}, {UF: "RJ", Precision: "number", Listings: 2}}
+	if len(counts) != 2 || counts[0] != want[0] || counts[1] != want[1] {
+		t.Errorf("contagem por precisão (sem o removido) = %+v", counts)
+	}
+	queue, err := repo.QueueCounts(ctx)
+	if err != nil || queue["done"] != 1 || queue["pending"] != 3 {
+		t.Errorf("fila = %+v, %v", queue, err)
+	}
+}

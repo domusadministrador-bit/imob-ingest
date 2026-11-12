@@ -13,6 +13,9 @@ import (
 	cataloghttp "imob/internal/catalog/http"
 	catalogjobs "imob/internal/catalog/jobs"
 	catalogpg "imob/internal/catalog/postgres"
+	"imob/internal/geo"
+	geohttp "imob/internal/geo/http"
+	geopg "imob/internal/geo/postgres"
 	"imob/internal/health"
 	"imob/internal/platform/clock"
 	"imob/internal/platform/db"
@@ -46,6 +49,7 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 		health: health.NewService(pool, clock.System{}),
 		search: search.NewService(searchpg.NewReader(pool)),
 		admin:  admin,
+		geo:    geohttp.New(e.cfg.AdminPassword, geo.NewAdmin(geopg.NewRepository(pool)), e.log),
 	}
 	handler, _ := newRouter(e.cfg, e.log, svc)
 

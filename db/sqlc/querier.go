@@ -22,6 +22,9 @@ type Querier interface {
 	// Textos de modalidade que o leitor não conhece (seção 3.4 do doc 04).
 	AdminUnknownSaleModes(ctx context.Context) ([]AdminUnknownSaleModesRow, error)
 	ApplyLocation(ctx context.Context, arg []ApplyLocationParams) *ApplyLocationBatchResults
+	CountGeocodeJobsByStatus(ctx context.Context) ([]CountGeocodeJobsByStatusRow, error)
+	// Tela de qualidade da localização: imóveis ativos por UF e precisão.
+	CountListingsByPrecision(ctx context.Context) ([]CountListingsByPrecisionRow, error)
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
 	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
 	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.

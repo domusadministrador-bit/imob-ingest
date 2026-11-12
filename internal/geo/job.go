@@ -123,7 +123,7 @@ func Locate(listingID string, failed bool, raw []byte) Location {
 		return loc
 	}
 	loc.Lat, loc.Lon, loc.Precision = r.Lat, r.Lon, p
-	loc.Found = p == PrecisionNumber || p == PrecisionNumberApprox || p == PrecisionStreet
+	loc.Found = pinpoint(p)
 	loc.MatchedAddress, loc.CensusSector = r.EnderecoEncontrado, r.CodSetor
 	loc.RadiusM = roundPtr(r.DesvioMetros)
 	loc.AddressCount = roundPtr(r.ContagemCNEFE)

@@ -12,6 +12,73 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countGeocodeJobsByStatus = `-- name: CountGeocodeJobsByStatus :many
+SELECT status, count(*)::int AS jobs
+FROM geocode_jobs
+GROUP BY status
+ORDER BY status
+`
+
+type CountGeocodeJobsByStatusRow struct {
+	Status string
+	Jobs   int32
+}
+
+func (q *Queries) CountGeocodeJobsByStatus(ctx context.Context) ([]CountGeocodeJobsByStatusRow, error) {
+	rows, err := q.db.Query(ctx, countGeocodeJobsByStatus)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountGeocodeJobsByStatusRow{}
+	for rows.Next() {
+		var i CountGeocodeJobsByStatusRow
+		if err := rows.Scan(&i.Status, &i.Jobs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countListingsByPrecision = `-- name: CountListingsByPrecision :many
+SELECT uf, geo_precision, count(*)::int AS listings
+FROM listings
+WHERE status = 'active'
+GROUP BY uf, geo_precision
+ORDER BY uf, geo_precision
+`
+
+type CountListingsByPrecisionRow struct {
+	Uf           string
+	GeoPrecision string
+	Listings     int32
+}
+
+// Tela de qualidade da localização: imóveis ativos por UF e precisão.
+func (q *Queries) CountListingsByPrecision(ctx context.Context) ([]CountListingsByPrecisionRow, error) {
+	rows, err := q.db.Query(ctx, countListingsByPrecision)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountListingsByPrecisionRow{}
+	for rows.Next() {
+		var i CountListingsByPrecisionRow
+		if err := rows.Scan(&i.Uf, &i.GeoPrecision, &i.Listings); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFinishedGeocodeJobs = `-- name: ListFinishedGeocodeJobs :many
 SELECT listing_id, status, result FROM geocode_jobs
 WHERE status IN ('done', 'failed') AND applied_at IS NULL

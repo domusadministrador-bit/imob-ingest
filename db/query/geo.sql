@@ -47,3 +47,17 @@ WHERE listing_id = ANY(sqlc.arg(ids)::uuid[]);
 -- name: RequeueStuckGeocodeJobs :execrows
 UPDATE geocode_jobs SET status = 'pending', updated_at = now()
 WHERE status = 'running' AND updated_at < $1;
+
+-- Tela de qualidade da localização: imóveis ativos por UF e precisão.
+-- name: CountListingsByPrecision :many
+SELECT uf, geo_precision, count(*)::int AS listings
+FROM listings
+WHERE status = 'active'
+GROUP BY uf, geo_precision
+ORDER BY uf, geo_precision;
+
+-- name: CountGeocodeJobsByStatus :many
+SELECT status, count(*)::int AS jobs
+FROM geocode_jobs
+GROUP BY status
+ORDER BY status;

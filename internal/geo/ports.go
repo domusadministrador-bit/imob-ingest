@@ -27,6 +27,14 @@ type Repository interface {
 	RequeueStuck(ctx context.Context, before time.Time) (int, error)
 }
 
+// QualityReader lê as contagens da tela de qualidade.
+type QualityReader interface {
+	// PrecisionCounts conta os imóveis ativos por UF e precisão.
+	PrecisionCounts(ctx context.Context) ([]PrecisionCount, error)
+	// QueueCounts conta as tarefas do geocodificador por situação.
+	QueueCounts(ctx context.Context) (map[string]int, error)
+}
+
 // Clock dá a hora.
 type Clock interface {
 	Now() time.Time

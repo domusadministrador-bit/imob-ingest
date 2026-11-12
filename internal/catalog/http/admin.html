@@ -12,15 +12,17 @@
   th { background: #f5f5f5; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .falha { color: #a40000; } .aviso { color: #8a5a00; } .ok { color: #1d6b2f; }
+  nav a { margin-right: 1rem; }
   .nota { background: #fff7e0; border: 1px solid #e8d48a; padding: .5rem .75rem; border-radius: 4px; }
   button { font: inherit; padding: .1rem .5rem; }
   @media (prefers-color-scheme: dark) {
     body { color: #eee; background: #111; } th { background: #222; } th, td { border-color: #333; }
-    .nota { background: #2a2410; border-color: #5a4d1f; }
+    .nota { background: #2a2410; border-color: #5a4d1f; } a { color: #8cc4ff; }
   }
 </style>
 </head>
 <body>
+<nav><a href="/admin">Coleta</a><a href="/admin/geo">Localização</a></nav>
 <h1>Coleta da lista da Caixa</h1>
 
 {{if .Requested}}<p class="nota">Coleta de {{.Requested}} pedida. Ela respeita o limite de 2 tentativas por dia e a suspensão por bloqueio. Recarregue a página em alguns segundos.</p>{{end}}

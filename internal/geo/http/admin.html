@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Imob — qualidade da localização</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1a1a1a; background: #fff; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; }
+  th, td { border-bottom: 1px solid #ddd; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #f5f5f5; }
+  tfoot td { font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .abaixo { color: #8a5a00; }
+  nav a { margin-right: 1rem; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #eee; background: #111; } th { background: #222; } th, td { border-color: #333; }
+    a { color: #8cc4ff; }
+  }
+</style>
+</head>
+<body>
+<nav><a href="/admin">Coleta</a><a href="/admin/geo">Localização</a></nav>
+<h1>Qualidade da localização</h1>
+
+<p>Imóveis ativos por precisão do local. "Pino" soma número, número aproximado e rua: só esses aparecem como ponto no mapa; bairro e cidade aparecem como área. "Sem local" está na fila ou o geocodificador não encontrou o endereço, e não aparece no mapa. Meta da Etapa 2: 70% com pino.</p>
+
+<table>
+  <thead>
+    <tr><th>UF</th><th class="num">Imóveis</th>{{range .Levels}}<th class="num">{{.Label}}</th>{{end}}<th class="num">Com pino</th></tr>
+  </thead>
+  <tbody>
+  {{range $row := .UFs}}
+    <tr>
+      <td>{{$row.UF}}</td><td class="num">{{$row.Total}}</td>
+      {{range $.Levels}}<td class="num">{{index $row.ByLevel .Key}}</td>{{end}}
+      <td class="num{{if lt $row.PinpointPercent 70.0}} abaixo{{end}}">{{percent $row.PinpointPercent}}</td>
+    </tr>
+  {{else}}
+    <tr><td colspan="9">Nenhum imóvel ativo.</td></tr>
+  {{end}}
+  </tbody>
+  {{if .UFs}}
+  <tfoot>
+    <tr>
+      <td>{{.Total.UF}}</td><td class="num">{{.Total.Total}}</td>
+      {{range .Levels}}<td class="num">{{index $.Total.ByLevel .Key}}</td>{{end}}
+      <td class="num{{if lt .Total.PinpointPercent 70.0}} abaixo{{end}}">{{percent .Total.PinpointPercent}}</td>
+    </tr>
+  </tfoot>
+  {{end}}
+</table>
+
+<h2>Fila do geocodificador</h2>
+<p>O contêiner <code>geocode</code> (perfil <code>geo</code> do Compose) lê as tarefas da fila e grava o resultado; o worker aplica a cada 2 minutos.</p>
+<table>
+  <thead><tr><th>Situação</th><th class="num">Tarefas</th></tr></thead>
+  <tbody>{{range .Steps}}<tr><td>{{.Label}}</td><td class="num">{{index $.Queue .Key}}</td></tr>{{end}}</tbody>
+</table>
+</body>
+</html>

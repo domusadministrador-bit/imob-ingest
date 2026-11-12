@@ -6,7 +6,6 @@ package cataloghttp
 
 import (
 	"context"
-	"crypto/subtle"
 	_ "embed"
 	"html/template"
 	"log/slog"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"imob/internal/catalog"
+	"imob/internal/platform/httpx"
 )
 
 //go:embed admin.html
@@ -68,8 +68,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	if h.password == "" {
 		return
 	}
-	mux.Handle("GET /admin", h.auth(http.HandlerFunc(h.show)))
-	mux.Handle("POST /admin/collection/{uf}/retry", h.auth(sameOrigin(http.HandlerFunc(h.requestRetry))))
+	mux.Handle("GET /admin", httpx.AdminAuth(h.password, http.HandlerFunc(h.show)))
+	mux.Handle("POST /admin/collection/{uf}/retry", httpx.AdminAuth(h.password, sameOrigin(http.HandlerFunc(h.requestRetry))))
 }
 
 func (h *Handler) show(w http.ResponseWriter, r *http.Request) {
@@ -107,19 +107,6 @@ func (h *Handler) requestRetry(w http.ResponseWriter, r *http.Request) {
 	}
 	h.log.Info("coleta pedida no admin", "uf", uf)
 	http.Redirect(w, r, "/admin?pedido="+url.QueryEscape(uf), http.StatusSeeOther)
-}
-
-// auth pede a senha do navegador. O usuário é ignorado; vale a senha.
-func (h *Handler) auth(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, pass, ok := r.BasicAuth()
-		if !ok || subtle.ConstantTimeCompare([]byte(pass), []byte(h.password)) != 1 {
-			w.Header().Set("WWW-Authenticate", `Basic realm="Imob admin", charset="UTF-8"`)
-			http.Error(w, "senha necessária", http.StatusUnauthorized)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 // sameOrigin recusa POST vindo de outro site (docs/03-arquitetura.md, seção 6).

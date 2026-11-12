@@ -21,6 +21,8 @@ check() { # nome, url, trecho esperado na resposta
 
 check "sonda de prontidão"   "$api/readyz"         "ok"
 check "API /api/v1/health"   "$api/api/v1/health"  '"database":"ok"'
+check "API /api/v1/listings" "$api/api/v1/listings" '"items"'
+check "API do mapa"          "$api/api/v1/listings/map" '"FeatureCollection"'
 check "SPA"                  "$api/"               'id="root"'
 check "página /robo"         "$api/robo"           "ImobBot"
 check "Mailpit"              "$mailpit/"           "Mailpit"
@@ -29,6 +31,12 @@ if curl -fsS -u "admin:$ADMIN_PASSWORD" "$api/admin" | grep -q "Coleta da lista 
 	echo "ok      admin da coleta"
 else
 	echo "FALHOU  admin da coleta ($api/admin)"
+	exit 1
+fi
+if curl -fsS -u "admin:$ADMIN_PASSWORD" "$api/admin/geo" | grep -q "Qualidade da localização"; then
+	echo "ok      admin da localização"
+else
+	echo "FALHOU  admin da localização ($api/admin/geo)"
 	exit 1
 fi
 if docker compose logs worker 2>/dev/null | grep -q "coleta diária desligada"; then
