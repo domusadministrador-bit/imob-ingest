@@ -20,5 +20,7 @@ export default defineConfig({
     // O Go embute esta pasta no binário (internal/platform/webui, tag embedspa).
     outDir: "../internal/platform/webui/dist",
     emptyOutDir: true,
+    // O pedaço do mapa (MapLibre) passa de 1 MB e carrega à parte, sob demanda.
+    chunkSizeWarningLimit: 1200,
   },
 });

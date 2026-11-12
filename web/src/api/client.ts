@@ -6,3 +6,7 @@ import type { components, paths } from "./schema";
 export const api = createClient<paths>({ baseUrl: "" });
 
 export type Health = components["schemas"]["HealthBody"];
+export type Listing = components["schemas"]["Listing"];
+export type ListingsPage = components["schemas"]["ListingsOutputBody"];
+export type MapData = components["schemas"]["MapOutputBody"];
+export type Place = components["schemas"]["Place"];
