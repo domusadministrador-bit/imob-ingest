@@ -1,4 +1,5 @@
-// Package searchhttp expõe a busca na API: GET /listings, GET /listings/map e GET /places.
+// Package searchhttp expõe a API de dados: busca (GET /listings, GET /places), tiles do mapa,
+// detalhe, histórico e feed de mudanças.
 //
 // Só converte: parâmetros da URL para o filtro do domínio, chama o caso de uso e monta a
 // resposta. Dinheiro em centavos; desconto em centésimos de ponto percentual.
@@ -6,9 +7,6 @@ package searchhttp
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -25,7 +23,6 @@ import (
 // searcher é o que o adaptador precisa do caso de uso.
 type searcher interface {
 	Search(ctx context.Context, f search.Filter, sort search.Sort, cursor string, limit int) (search.Result, error)
-	Map(ctx context.Context, f search.Filter) (search.MapResult, error)
 	Places(ctx context.Context, q string) ([]search.Place, error)
 }
 
@@ -131,44 +128,6 @@ type listingsOutput struct {
 	}
 }
 
-type mapInput struct {
-	FilterParams
-}
-
-// Feature é um ponto do mapa em GeoJSON.
-type Feature struct {
-	Type       string      `json:"type" enum:"Feature"`
-	Geometry   Point       `json:"geometry"`
-	Properties MapProperty `json:"properties"`
-}
-
-// Point é a geometria GeoJSON: [lon, lat].
-type Point struct {
-	Type        string     `json:"type" enum:"Point"`
-	Coordinates [2]float64 `json:"coordinates"`
-}
-
-// MapProperty são os dados de cada ponto.
-type MapProperty struct {
-	ID           string `json:"id"`
-	PriceCents   int64  `json:"price_cents"`
-	DiscountBP   int32  `json:"discount_bp"`
-	PropertyType string `json:"property_type"`
-	Precision    string `json:"precision"`
-	RadiusM      *int32 `json:"radius_m,omitempty"`
-	Exact        bool   `json:"exact"`
-}
-
-type mapOutput struct {
-	CacheControl string `header:"Cache-Control"`
-	ETag         string `header:"ETag"`
-	Body         struct {
-		Type     string    `json:"type" enum:"FeatureCollection"`
-		Features []Feature `json:"features"`
-		ListDate *string   `json:"list_date" format:"date"`
-	}
-}
-
 type placesInput struct {
 	Q string `query:"q" minLength:"2" maxLength:"80" required:"true" doc:"Nome da cidade ou do bairro"`
 }
@@ -196,10 +155,6 @@ func (h *Handler) Register(api huma.API) {
 		Summary: "Imóveis ativos, com filtros, ordenação e paginação por cursor", Tags: []string{"busca"},
 		Security: httpx.TokenSecurity},
 		h.listings)
-	huma.Register(api, huma.Operation{OperationID: "map-listings", Method: http.MethodGet, Path: "/listings/map",
-		Summary: "Pontos do mapa em GeoJSON, com os mesmos filtros da lista", Tags: []string{"busca"},
-		Security: httpx.TokenSecurity},
-		h.mapPoints)
 	huma.Register(api, huma.Operation{OperationID: "search-places", Method: http.MethodGet, Path: "/places",
 		Summary: "Cidades e bairros com imóveis, tolerando erro de digitação e falta de acento", Tags: []string{"busca"},
 		Security: httpx.TokenSecurity},
@@ -228,28 +183,6 @@ func (h *Handler) listings(ctx context.Context, in *listingsInput) (*listingsOut
 		out.Body.NextCursor = &res.NextCursor
 	}
 	out.Body.ListDate = date(res.ListDate)
-	return out, nil
-}
-
-func (h *Handler) mapPoints(ctx context.Context, in *mapInput) (*mapOutput, error) {
-	res, err := h.svc.Map(ctx, in.toFilter())
-	if err != nil {
-		return nil, toHTTPError(err)
-	}
-	out := &mapOutput{CacheControl: "public, max-age=300"}
-	out.Body.Type = "FeatureCollection"
-	out.Body.ListDate = date(res.ListDate)
-	out.Body.Features = make([]Feature, len(res.Points))
-	for i, p := range res.Points {
-		out.Body.Features[i] = Feature{Type: "Feature",
-			Geometry: Point{Type: "Point", Coordinates: [2]float64{p.Location.Lon, p.Location.Lat}},
-			Properties: MapProperty{ID: p.ID, PriceCents: p.PriceCents, DiscountBP: p.DiscountBP,
-				PropertyType: p.PropertyType, Precision: p.Location.Precision, RadiusM: p.Location.RadiusM,
-				Exact: p.Location.Exact()}}
-	}
-	body, _ := json.Marshal(out.Body)
-	sum := sha256.Sum256(body)
-	out.ETag = `"` + hex.EncodeToString(sum[:8]) + `"`
 	return out, nil
 }
 

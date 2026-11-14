@@ -24,7 +24,12 @@ check() { # nome, url, trecho esperado na resposta
 check "sonda de prontidão"   "$api/readyz"         "ok"
 check "API /api/v1/health"   "$api/api/v1/health"  '"database":"ok"'
 check "API /api/v1/listings" "$api/api/v1/listings" '"items"'
-check "API do mapa"          "$api/api/v1/listings/map" '"FeatureCollection"'
+if curl -fsS -H "Authorization: Bearer $API_TOKEN" -o /dev/null -w '%{content_type}' "$api/api/v1/tiles/listings/4/5/8" | grep -q "vnd.mapbox-vector-tile"; then
+	echo "ok      tile do mapa"
+else
+	echo "FALHOU  tile do mapa ($api/api/v1/tiles/listings/4/5/8)"
+	exit 1
+fi
 check "API de lote por IDs"  "$api/api/v1/listings/batch?ids=00000000-0000-0000-0000-000000000000" '"items"'
 check "feed de mudanças"     "$api/api/v1/events"  '"next_cursor"'
 if [ "$(curl -s -o /dev/null -w '%{http_code}' "$api/api/v1/listings")" = "401" ]; then

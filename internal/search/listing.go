@@ -1,6 +1,7 @@
 package search
 
 import (
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -48,7 +49,7 @@ type Location struct {
 // Exact informa se o ponto pode aparecer como pino. Com precisão de bairro ou pior, o
 // mapa mostra uma área (AGENTS.md, seção 2, regra 8).
 func (l Location) Exact() bool {
-	return l.Precision == "number" || l.Precision == "number_approx" || l.Precision == "street"
+	return slices.Contains(exactPrecisions, l.Precision)
 }
 
 // Summary é o card de um imóvel na busca.

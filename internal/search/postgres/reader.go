@@ -117,27 +117,6 @@ func (r *Reader) Search(ctx context.Context, f search.Filter, sort search.Sort, 
 	return out, nil
 }
 
-func (r *Reader) MapPoints(ctx context.Context, f search.Filter) ([]search.MapPoint, error) {
-	p := toParams(f)
-	rows, err := sqlc.New(r.pool).SearchMapPoints(ctx, sqlc.SearchMapPointsParams{Uf: p.uf, City: p.city,
-		District: p.district, Types: p.types, Modes: p.modes, MinPrice: p.minPrice, MaxPrice: p.maxPrice,
-		MinDiscount: p.minDiscount, Financing: p.financing, MinArea: p.minArea, MaxArea: p.maxArea,
-		MinBedrooms: p.minBedrooms})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]search.MapPoint, 0, len(rows))
-	for _, row := range rows {
-		if row.GeoPrecision == "none" {
-			continue
-		}
-		out = append(out, search.MapPoint{ID: row.ID.String(), PriceCents: row.PriceCents, DiscountBP: row.DiscountBp,
-			PropertyType: row.PropertyType,
-			Location:     search.Location{Lat: row.Lat, Lon: row.Lon, Precision: row.GeoPrecision, RadiusM: row.GeoRadiusM}})
-	}
-	return out, nil
-}
-
 func (r *Reader) Places(ctx context.Context, q string, limit int) ([]search.PlaceRow, error) {
 	rows, err := sqlc.New(r.pool).SearchPlaces(ctx, sqlc.SearchPlacesParams{Q: q, PageSize: int32(limit)})
 	if err != nil {

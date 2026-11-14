@@ -73,6 +73,7 @@ type Listing struct {
 	CensusSector      *string
 	AddressCount      *int32
 	BuildingKey       *string
+	Geom              interface{}
 }
 
 type ProbeRequest struct {

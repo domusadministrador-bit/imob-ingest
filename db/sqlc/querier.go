@@ -22,6 +22,9 @@ type Querier interface {
 	// Textos de modalidade que o leitor não conhece (seção 3.4 do doc 04).
 	AdminUnknownSaleModes(ctx context.Context) ([]AdminUnknownSaleModesRow, error)
 	ApplyLocation(ctx context.Context, arg []ApplyLocationParams) *ApplyLocationBatchResults
+	// Grupos (zoom de longe): imóveis somados numa grade de cell_m metros; o ponto do grupo é o
+	// centro dos imóveis da célula.
+	ClustersTile(ctx context.Context, arg ClustersTileParams) ([]byte, error)
 	CountGeocodeJobsByStatus(ctx context.Context) ([]CountGeocodeJobsByStatusRow, error)
 	// Tela de qualidade da localização: imóveis ativos por UF e precisão.
 	CountListingsByPrecision(ctx context.Context) ([]CountListingsByPrecisionRow, error)
@@ -56,6 +59,11 @@ type Querier interface {
 	ListProbeRequests(ctx context.Context) ([]ProbeRequest, error)
 	ListProbedUFs(ctx context.Context, arg ListProbedUFsParams) ([]string, error)
 	ListingExists(ctx context.Context, id pgtype.UUID) (bool, error)
+	// Tiles vetoriais do mapa (Mapbox Vector Tile), gerados pelo PostGIS. Mesmos filtros da busca.
+	// O tile cobre a área z/x/y; um imóvel entra no tile em que está (sem margem), para a
+	// contagem dos grupos não repetir imóveis entre tiles vizinhos.
+	// Imóveis um a um (zoom de perto). exact vem das precisões que o domínio considera ponto.
+	ListingsTile(ctx context.Context, arg ListingsTileParams) ([]byte, error)
 	// Trava a UF até o fim da transação: worker, importador e admin nunca aplicam a mesma
 	// UF ao mesmo tempo.
 	LockUF(ctx context.Context, uf string) error
@@ -65,12 +73,10 @@ type Querier interface {
 	RequeueStuckGeocodeJobs(ctx context.Context, updatedAt time.Time) (int64, error)
 	SearchCheapest(ctx context.Context, arg SearchCheapestParams) ([]SearchCheapestRow, error)
 	SearchDiscount(ctx context.Context, arg SearchDiscountParams) ([]SearchDiscountRow, error)
-	// Pontos do mapa: os mesmos filtros, só imóveis com localização.
-	SearchMapPoints(ctx context.Context, arg SearchMapPointsParams) ([]SearchMapPointsRow, error)
 	// Cidades e bairros com imóveis ativos, por trigramas sobre o texto sem acento e em
 	// minúsculas. "sao joze" acha São José.
 	SearchPlaces(ctx context.Context, arg SearchPlacesParams) ([]SearchPlacesRow, error)
-	// Busca de imóveis ativos (GET /listings e GET /listings/map). Todo filtro é opcional:
+	// Busca de imóveis ativos (GET /listings). Todo filtro é opcional:
 	// parâmetro nulo não filtra. Uma consulta por ordenação, para a paginação por cursor
 	// (keyset) ficar simples.
 	SearchRecent(ctx context.Context, arg SearchRecentParams) ([]SearchRecentRow, error)

@@ -89,41 +89,6 @@ func TestListingsRejectsInvalidFilter(t *testing.T) {
 	}
 }
 
-func TestMapIsGeoJSONWithCache(t *testing.T) {
-	svc := newMocksearcher(t)
-	svc.EXPECT().Map(mock.Anything, mock.Anything).Return(search.MapResult{Points: []search.MapPoint{
-		{ID: "a", PriceCents: 100, Location: search.Location{Lat: -22.9, Lon: -43.1, Precision: "number"}},
-		{ID: "b", PriceCents: 200, Location: search.Location{Lat: -23, Lon: -43, Precision: "city"}},
-	}}, nil).Once()
-	_, api := humatest.New(t)
-	New(svc).Register(api)
-
-	resp := api.Get("/listings/map")
-	if !strings.Contains(resp.Header().Get("Cache-Control"), "max-age") || resp.Header().Get("ETag") == "" {
-		t.Errorf("cabeçalhos = %v", resp.Header())
-	}
-	var fc struct {
-		Type     string `json:"type"`
-		Features []struct {
-			Geometry struct {
-				Coordinates [2]float64 `json:"coordinates"`
-			} `json:"geometry"`
-			Properties struct {
-				Exact bool `json:"exact"`
-			} `json:"properties"`
-		} `json:"features"`
-	}
-	if err := json.Unmarshal(resp.Body.Bytes(), &fc); err != nil {
-		t.Fatal(err)
-	}
-	if fc.Type != "FeatureCollection" || len(fc.Features) != 2 || fc.Features[0].Geometry.Coordinates != [2]float64{-43.1, -22.9} {
-		t.Errorf("GeoJSON = %+v", fc)
-	}
-	if !fc.Features[0].Properties.Exact || fc.Features[1].Properties.Exact {
-		t.Error("só a precisão no número, aproximada ou na rua é pino exato")
-	}
-}
-
 func TestPlaces(t *testing.T) {
 	svc := newMocksearcher(t)
 	svc.EXPECT().Places(mock.Anything, "sao joze").Return([]search.Place{{

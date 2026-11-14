@@ -81,7 +81,7 @@ func TestOpenAPICommand(t *testing.T) {
 	if !strings.HasPrefix(spec.OpenAPI, "3.1") {
 		t.Errorf("versão = %q, esperado 3.1", spec.OpenAPI)
 	}
-	for _, path := range []string{"/api/v1/health", "/api/v1/listings", "/api/v1/listings/map", "/api/v1/places"} {
+	for _, path := range []string{"/api/v1/health", "/api/v1/listings", "/api/v1/tiles/listings/{z}/{x}/{y}", "/api/v1/places"} {
 		if _, ok := spec.Paths[path]; !ok {
 			t.Errorf("o contrato não traz %s", path)
 		}

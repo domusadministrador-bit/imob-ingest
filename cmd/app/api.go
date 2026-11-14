@@ -49,6 +49,7 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 		health:  health.NewService(pool, clock.System{}),
 		search:  search.NewService(searchpg.NewReader(pool)),
 		details: search.NewDetails(searchpg.NewReader(pool)),
+		tiles:   search.NewTiles(searchpg.NewReader(pool)),
 		admin:   admin,
 		geo:     geohttp.New(e.cfg.AdminPassword, geo.NewAdmin(geopg.NewRepository(pool)), e.log),
 	}

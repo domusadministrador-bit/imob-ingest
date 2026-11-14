@@ -149,7 +149,8 @@ Só as colunas que definem o desenho.
 | `from_initial_load` | bool | Já estava na lista na primeira coleta da UF |
 | `status` | text | `active`, `missing`, `removed` |
 | `removed_on` | date | |
-| `lat`, `lon` | double precision | SIRGAS 2000, como o geocodebr devolve. A geometria PostGIS é montada na consulta quando precisar (cruzamento da Etapa 3) |
+| `lat`, `lon` | double precision | SIRGAS 2000, como o geocodebr devolve |
+| `geom` | geometry(Point, 4326), gerada de `lat` e `lon` | Índice espacial (GiST) para os tiles e os cruzamentos; diferença de menos de 1 m entre SIRGAS 2000 e WGS 84 |
 | `geo_precision` | text | `number`, `number_approx`, `street`, `district`, `city`, `none` |
 | `geo_radius_m` | int | |
 | `geo_matched_address` | text | Endereço encontrado no cadastro |
@@ -210,7 +211,8 @@ Prefixo `/api/v1`. O contrato real é o OpenAPI gerado (`api/openapi.json`). Só
 
 | Grupo | Rotas |
 | --- | --- |
-| Busca | `GET /listings` (ativos, com filtros, ordenação e cursor) · `GET /listings/map` (GeoJSON) · `GET /places?q=` (cidades e bairros) |
+| Busca | `GET /listings` (ativos, com filtros, ordenação e cursor: "carregar mais") · `GET /places?q=` (cidades e bairros) |
+| Mapa | `GET /tiles/listings/{z}/{x}/{y}` (tile vetorial, Mapbox Vector Tile, com os filtros da busca). Abaixo do zoom 12, camada `clusters` (imóveis somados numa grade de 16 × 16 células por tile, com `count`); a partir do 12, camada `listings` (um ponto por imóvel, com a precisão e `exact`) |
 | Imóveis | `GET /listings/{id}` e `GET /listings/batch?ids=` (até 100), em qualquer situação na lista (ativo, ausente ou fora), com endereço, descrição, áreas e dados da localização · `GET /listings/{id}/history` (preço, desconto e modalidade a cada mudança, e os eventos) |
 | Mudanças | `GET /events?cursor=` (feed de eventos: novo, preço caiu ou subiu, mudou de modalidade, faltou, saiu da lista, voltou), para o app avisar os usuários sem ler este banco. Cursor opaco; o evento entra no feed um minuto depois de gravado, para uma aplicação de arquivo ainda aberta não deixar buraco. A carga inicial de cada UF não gera eventos |
 | Ficha (Etapa 3) | `GET /listings/{id}/sheet` |
@@ -223,7 +225,7 @@ Regras:
 
 - Dinheiro em centavos inteiros. Erros no formato RFC 9457.
 - Localização sempre com a precisão; `exact` só para `number`, `number_approx` e `street` (regra 8).
-- `GET /listings/map` é montado na hora (cerca de 70 ms com 25 mil imóveis) e servido com `Cache-Control: public, max-age=300` e `ETag`. Não há tarefa `map_snapshot`.
+- O mapa sai em **tiles vetoriais gerados pelo PostGIS** (`ST_AsMVT`): o app baixa só os tiles da tela, e o detalhe acompanha o zoom. Cada fonte de dados futura (outras fontes de imóveis, áreas de risco) vira uma camada do mesmo jeito. Com a base real, cada tile tem até uns 4 KB e sai em 1 a 30 ms, com `Cache-Control: public, max-age=300`. Como as rotas exigem o token de serviço, o navegador não chama a API direto: o servidor do app repassa os tiles.
 - `GET /listings` pagina por cursor opaco (chave da ordenação + `id`), nunca por deslocamento.
 - **Token de serviço:** as rotas de dados exigem `Authorization: Bearer <API_TOKEN>`. Ficam abertos `/api/v1/health`, o OpenAPI e a documentação. Sem `API_TOKEN` (só no desenvolvimento), a API fica aberta; em produção ele é obrigatório, com pelo menos 32 caracteres. O app acessa pela rede interna.
 

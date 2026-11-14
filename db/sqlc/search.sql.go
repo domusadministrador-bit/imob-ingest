@@ -582,94 +582,6 @@ func (q *Queries) SearchDiscount(ctx context.Context, arg SearchDiscountParams) 
 	return items, nil
 }
 
-const searchMapPoints = `-- name: SearchMapPoints :many
-SELECT l.id, l.lat::float8 AS lat, l.lon::float8 AS lon, l.geo_precision, l.geo_radius_m,
-       l.price_cents, l.discount_bp, l.property_type
-FROM listings l
-WHERE l.status = 'active' AND NOT l.hidden AND l.lat IS NOT NULL AND l.lon IS NOT NULL
-  AND ($1::text IS NULL OR l.uf = $1::text)
-  AND ($2::text IS NULL OR l.city = $2::text)
-  AND ($3::text IS NULL OR l.district = $3::text)
-  AND ($4::text[] IS NULL OR l.property_type = ANY($4::text[]))
-  AND ($5::text[] IS NULL OR l.sale_mode = ANY($5::text[]))
-  AND ($6::bigint IS NULL OR l.price_cents >= $6::bigint)
-  AND ($7::bigint IS NULL OR l.price_cents <= $7::bigint)
-  AND ($8::int IS NULL OR l.discount_bp >= $8::int)
-  AND ($9::boolean IS NULL OR l.accepts_financing = $9::boolean)
-  AND ($10::bigint IS NULL OR coalesce(l.area_private_dm2, l.area_total_dm2, l.area_land_dm2) >= $10::bigint)
-  AND ($11::bigint IS NULL OR coalesce(l.area_private_dm2, l.area_total_dm2, l.area_land_dm2) <= $11::bigint)
-  AND ($12::int IS NULL OR l.bedrooms >= $12::int)
-`
-
-type SearchMapPointsParams struct {
-	Uf          *string
-	City        *string
-	District    *string
-	Types       []string
-	Modes       []string
-	MinPrice    *int64
-	MaxPrice    *int64
-	MinDiscount *int32
-	Financing   *bool
-	MinArea     *int64
-	MaxArea     *int64
-	MinBedrooms *int32
-}
-
-type SearchMapPointsRow struct {
-	ID           pgtype.UUID
-	Lat          float64
-	Lon          float64
-	GeoPrecision string
-	GeoRadiusM   *int32
-	PriceCents   int64
-	DiscountBp   int32
-	PropertyType string
-}
-
-// Pontos do mapa: os mesmos filtros, só imóveis com localização.
-func (q *Queries) SearchMapPoints(ctx context.Context, arg SearchMapPointsParams) ([]SearchMapPointsRow, error) {
-	rows, err := q.db.Query(ctx, searchMapPoints,
-		arg.Uf,
-		arg.City,
-		arg.District,
-		arg.Types,
-		arg.Modes,
-		arg.MinPrice,
-		arg.MaxPrice,
-		arg.MinDiscount,
-		arg.Financing,
-		arg.MinArea,
-		arg.MaxArea,
-		arg.MinBedrooms,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []SearchMapPointsRow{}
-	for rows.Next() {
-		var i SearchMapPointsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Lat,
-			&i.Lon,
-			&i.GeoPrecision,
-			&i.GeoRadiusM,
-			&i.PriceCents,
-			&i.DiscountBp,
-			&i.PropertyType,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const searchPlaces = `-- name: SearchPlaces :many
 SELECT kind::text AS kind, uf, city, district, ibge_name::text AS ibge_name, listings::int AS listings
 FROM (
@@ -818,7 +730,7 @@ type SearchRecentRow struct {
 	PriceDropped     bool
 }
 
-// Busca de imóveis ativos (GET /listings e GET /listings/map). Todo filtro é opcional:
+// Busca de imóveis ativos (GET /listings). Todo filtro é opcional:
 // parâmetro nulo não filtra. Uma consulta por ordenação, para a paginação por cursor
 // (keyset) ficar simples.
 func (q *Queries) SearchRecent(ctx context.Context, arg SearchRecentParams) ([]SearchRecentRow, error) {

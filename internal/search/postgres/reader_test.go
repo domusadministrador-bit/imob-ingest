@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"testing"
@@ -227,16 +228,32 @@ func TestSearchPerformance(t *testing.T) {
 			}
 		}
 	}
-	start := time.Now()
-	m, err := svc.Map(ctx, search.Filter{})
-	if err != nil || len(m.Points) != 25000 {
-		t.Fatalf("mapa: %d pontos, %v", len(m.Points), err)
-	}
-	mapTime := time.Since(start)
 	slices.Sort(times)
 	p95 := times[len(times)*95/100]
-	t.Logf("busca com 25 mil imóveis: p95 %s, máximo %s; mapa com todos os pontos %s", p95, times[len(times)-1], mapTime)
+
+	// Tiles do mapa: o país inteiro em grupos (zoom 4) e uma cidade, imóvel a imóvel (zoom 12).
+	tiles := search.NewTiles(NewReader(pool))
+	var tileTimes []string
+	for _, z := range []int{4, 8, 12} {
+		x, y := tileOf(-22.5, -48.5, z)
+		start := time.Now()
+		tile, err := tiles.Tile(ctx, search.Filter{}, z, x, y)
+		if err != nil || len(tile) == 0 {
+			t.Fatalf("tile %d/%d/%d: %d bytes, %v", z, x, y, len(tile), err)
+		}
+		tileTimes = append(tileTimes, fmt.Sprintf("z%d %s %d B", z, time.Since(start).Round(time.Millisecond), len(tile)))
+	}
+	t.Logf("busca com 25 mil imóveis: p95 %s, máximo %s; tiles: %v", p95, times[len(times)-1], tileTimes)
 	if p95 > 300*time.Millisecond {
 		t.Errorf("p95 = %s, acima de 300 ms", p95)
 	}
+}
+
+// tileOf devolve o tile (x, y) do ponto no zoom z, em Web Mercator.
+func tileOf(lat, lon float64, z int) (int, int) {
+	n := math.Exp2(float64(z))
+	x := int((lon + 180) / 360 * n)
+	rad := lat * math.Pi / 180
+	y := int((1 - math.Log(math.Tan(rad)+1/math.Cos(rad))/math.Pi) / 2 * n)
+	return x, y
 }

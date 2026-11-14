@@ -408,7 +408,7 @@ func (q *Queries) ListListingIDs(ctx context.Context, ids []string) ([]ListListi
 }
 
 const listListingsByCaixaID = `-- name: ListListingsByCaixaID :many
-SELECT id, caixa_id, uf, city, district, address, city_ibge, price_cents, appraisal_cents, discount_bp, accepts_financing, description, property_type, area_total_dm2, area_private_dm2, area_land_dm2, bedrooms, parking_spots, sale_mode, sale_mode_text, source_url, extra, first_seen_on, last_seen_on, from_initial_load, status, missing_since, removed_on, hidden, created_at, updated_at, lat, lon, geo_precision, geo_radius_m, geo_matched_address, geo_found, census_sector, address_count, building_key FROM listings
+SELECT id, caixa_id, uf, city, district, address, city_ibge, price_cents, appraisal_cents, discount_bp, accepts_financing, description, property_type, area_total_dm2, area_private_dm2, area_land_dm2, bedrooms, parking_spots, sale_mode, sale_mode_text, source_url, extra, first_seen_on, last_seen_on, from_initial_load, status, missing_since, removed_on, hidden, created_at, updated_at, lat, lon, geo_precision, geo_radius_m, geo_matched_address, geo_found, census_sector, address_count, building_key, geom FROM listings
 WHERE caixa_id = ANY($1::text[])
 `
 
@@ -462,6 +462,7 @@ func (q *Queries) ListListingsByCaixaID(ctx context.Context, ids []string) ([]Li
 			&i.CensusSector,
 			&i.AddressCount,
 			&i.BuildingKey,
+			&i.Geom,
 		); err != nil {
 			return nil, err
 		}
@@ -474,7 +475,7 @@ func (q *Queries) ListListingsByCaixaID(ctx context.Context, ids []string) ([]Li
 }
 
 const listListingsInUF = `-- name: ListListingsInUF :many
-SELECT id, caixa_id, uf, city, district, address, city_ibge, price_cents, appraisal_cents, discount_bp, accepts_financing, description, property_type, area_total_dm2, area_private_dm2, area_land_dm2, bedrooms, parking_spots, sale_mode, sale_mode_text, source_url, extra, first_seen_on, last_seen_on, from_initial_load, status, missing_since, removed_on, hidden, created_at, updated_at, lat, lon, geo_precision, geo_radius_m, geo_matched_address, geo_found, census_sector, address_count, building_key FROM listings
+SELECT id, caixa_id, uf, city, district, address, city_ibge, price_cents, appraisal_cents, discount_bp, accepts_financing, description, property_type, area_total_dm2, area_private_dm2, area_land_dm2, bedrooms, parking_spots, sale_mode, sale_mode_text, source_url, extra, first_seen_on, last_seen_on, from_initial_load, status, missing_since, removed_on, hidden, created_at, updated_at, lat, lon, geo_precision, geo_radius_m, geo_matched_address, geo_found, census_sector, address_count, building_key, geom FROM listings
 WHERE uf = $1 AND status IN ('active', 'missing')
 `
 
@@ -528,6 +529,7 @@ func (q *Queries) ListListingsInUF(ctx context.Context, uf string) ([]Listing, e
 			&i.CensusSector,
 			&i.AddressCount,
 			&i.BuildingKey,
+			&i.Geom,
 		); err != nil {
 			return nil, err
 		}

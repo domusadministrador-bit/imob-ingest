@@ -40,7 +40,8 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
   - contêiner Python com o geocodebr 0.2.0, no perfil `geo` do Compose; só lê e grava `geocode_jobs`. Testes com `make geocoder-test`;
   - página `/admin/geo`: imóveis ativos por precisão e UF, parte com pino (meta de 70%) e a fila do geocodificador.
 - **API de dados** (`internal/search`), só leitura, com token de serviço (`API_TOKEN`):
-  - busca: `GET /api/v1/listings` (filtros, três ordenações, cursor), `GET /api/v1/listings/map` (GeoJSON com cache e ETag) e `GET /api/v1/places?q=` (cidades e bairros por trigramas, sem acento). Com 25 mil imóveis sintéticos: p95 de cerca de 20 ms na lista e 70 ms no mapa;
+  - busca: `GET /api/v1/listings` (filtros, três ordenações, cursor para "carregar mais") e `GET /api/v1/places?q=` (cidades e bairros por trigramas, sem acento). p95 de cerca de 20 ms;
+  - mapa: `GET /api/v1/tiles/listings/{z}/{x}/{y}`, tiles vetoriais gerados pelo PostGIS (grupos de longe, imóveis de perto), até uns 4 KB e 1 a 30 ms por tile com a base real;
   - para o app: `GET /api/v1/listings/{id}` e `GET /api/v1/listings/batch?ids=` (qualquer situação na lista, até 100 por vez), `GET /api/v1/listings/{id}/history` e o feed `GET /api/v1/events?cursor=`.
 - **API:** as rotas acima, mais `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo` e o admin (`/admin`, `/admin/geo`). Só leitura. Contrato OpenAPI 3.1 em `api/openapi.json`, gerado por `make openapi`; o app gera o cliente a partir dele.
 - **Worker:** River com a tarefa de exemplo `heartbeat`, a `geo_sync` e, quando ligada, a coleta diária.
@@ -77,7 +78,6 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
    - anotar aqui a parte com pino (número, número aproximado ou rua) no total e por UF. Abaixo de 70%, registrar o número real, ajustar a meta do PRD e seguir;
    - medir memória e tempo do lote (`docker stats` durante a passada) e investigar `contagem_cnefe` em prédios conhecidos (pontos em "A verificar").
 5. **Ajustes vistos no teste com dados reais** (decidir com o Vitor):
-   - o GeoJSON do mapa inteiro tem 6,6 MB e a API não comprime. Ligar compressão (no Caddy ou no Go) e enxugar o formato;
    - busca de lugares: "sao joze" acha São José (SC) só em 9º, atrás de bairros "São João"; dar prioridade a cidades. Nomes entre parênteses no bairro ("SETOR MEIRELES (SANTA MARIA)") não são achados.
 6. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 3 (ficha) espera um plano aprovado pelo Vitor.
 
@@ -97,6 +97,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 14/11/2026 | **Localização com dados reais:** 23.769 endereços em 12 lotes de 2.000, de 6 a 8 s cada (cerca de 80 s no total), com o cadastro já em cache; memória observada de até 340 MB. Precisão: número 30,8%, número aproximado 25,8%, rua 15,5%, bairro 19,3%, cidade 8,5%, sem local 0,1%. **Com pino: 72,1% (meta de 70% atingida)**, de 36,9% em AL a 92,1% em MS (RJ 82,1%, SP 79,4%, GO 52,4%). Raio mediano: rua 185 m, bairro 1,1 km, cidade 12 km. 17.818 imóveis com chave do prédio |
 | 14/11/2026 | `contagem_cnefe` (`address_count`) com precisão de número: apartamentos têm mediana de 212 endereços no número (90% até 500); casas, 1. Ou seja, num prédio é o número de unidades cadastradas no endereço. Com precisão de bairro ou cidade, a contagem é da área, não serve para o prédio |
 | 14/11/2026 | API com a base real: lista em cerca de 20 ms; mapa com 23.738 pontos (17.128 pinos) em 100 ms e 6,6 MB sem compressão; mapa de uma UF em 15 ms |
+| 14/11/2026 | Mapa em tiles vetoriais do PostGIS (`/tiles/listings/{z}/{x}/{y}`), no lugar do GeoJSON de 6,6 MB; coluna `geom` com índice espacial (migração 000006). Com a base real: tiles de até 4 KB, 1 a 30 ms |
 
 ## Decisões
 
@@ -143,6 +144,8 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 14/11/2026 | Feed `GET /events` com cursor opaco e atraso de um minuto; sem expor o número interno do evento | A ordem interna não vira identificador público. O atraso evita que o app pule um evento de uma aplicação de arquivo ainda aberta |
 | 14/11/2026 | Token de serviço único (`API_TOKEN`, Bearer) nas rotas de dados; obrigatório em produção | Um consumidor só (o app), pela rede interna. Chaves por cliente só se surgirem outros consumidores |
 | 14/11/2026 | Sem coleta diária local: o agendamento fica só no servidor, pelo worker (`collect_daily`). Localmente, o coletor roda só à mão, para testes | Decisão do Vitor. Consequência aceita: o histórico de preços começa quando o servidor subir; dias antes disso não voltam |
+| 14/11/2026 | **Mapa em tiles vetoriais (Mapbox Vector Tile) gerados pelo PostGIS e servidos pela API em Go.** Abaixo do zoom 12, grupos numa grade; a partir do 12, imóveis um a um. Sai o `GET /listings/map` (GeoJSON) | Decisão do Vitor, sobre a recomendação: carregar conforme a tela e o zoom, e servir do mesmo jeito as próximas fontes de dados (outras fontes de imóveis, áreas de risco). PostGIS é o banco geográfico padrão; não precisa de outro. Substitui a decisão de 11/11 de servir o mapa montado na hora em GeoJSON e a de guardar só lat/lon |
+| 14/11/2026 | Lista com "carregar mais" (cursor), sem páginas numeradas nem total | Decisão do Vitor: listagem infinita |
 | 14/11/2026 | Personas revistas: pessoa que compra para si e investidor que compra para clientes, com os imóveis de cada cliente separados. Detalhar depois, no app | Decisão do Vitor |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* **Etapa 4 começa** pelo login e pelos salvos, antes de as etapas anteriores fecharem | Pedido do Vitor: salvar imóveis, e só com conta ("o sistema só funciona as coisas logado"). O Dashboard fica para uma conversa futura |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* Row Level Security com `SET LOCAL ROLE imob_app` dentro das transações de organização, e não um usuário de banco separado para a aplicação | O usuário do Compose é superusuário (ignora RLS). Trocar de papel só nas operações de organização isola os dados sem mudar coleta, busca e River; o papel não tem senha nem login |

@@ -1,4 +1,4 @@
--- Busca de imóveis ativos (GET /listings e GET /listings/map). Todo filtro é opcional:
+-- Busca de imóveis ativos (GET /listings). Todo filtro é opcional:
 -- parâmetro nulo não filtra. Uma consulta por ordenação, para a paginação por cursor
 -- (keyset) ficar simples.
 
@@ -85,25 +85,6 @@ WHERE l.status = 'active' AND NOT l.hidden
   AND (sqlc.narg(after_discount)::int IS NULL OR (l.discount_bp, l.id) < (sqlc.narg(after_discount)::int, sqlc.narg(after_id)::uuid))
 ORDER BY l.discount_bp DESC, l.id DESC
 LIMIT sqlc.arg(page_size);
-
--- Pontos do mapa: os mesmos filtros, só imóveis com localização.
--- name: SearchMapPoints :many
-SELECT l.id, l.lat::float8 AS lat, l.lon::float8 AS lon, l.geo_precision, l.geo_radius_m,
-       l.price_cents, l.discount_bp, l.property_type
-FROM listings l
-WHERE l.status = 'active' AND NOT l.hidden AND l.lat IS NOT NULL AND l.lon IS NOT NULL
-  AND (sqlc.narg(uf)::text IS NULL OR l.uf = sqlc.narg(uf)::text)
-  AND (sqlc.narg(city)::text IS NULL OR l.city = sqlc.narg(city)::text)
-  AND (sqlc.narg(district)::text IS NULL OR l.district = sqlc.narg(district)::text)
-  AND (sqlc.narg(types)::text[] IS NULL OR l.property_type = ANY(sqlc.narg(types)::text[]))
-  AND (sqlc.narg(modes)::text[] IS NULL OR l.sale_mode = ANY(sqlc.narg(modes)::text[]))
-  AND (sqlc.narg(min_price)::bigint IS NULL OR l.price_cents >= sqlc.narg(min_price)::bigint)
-  AND (sqlc.narg(max_price)::bigint IS NULL OR l.price_cents <= sqlc.narg(max_price)::bigint)
-  AND (sqlc.narg(min_discount)::int IS NULL OR l.discount_bp >= sqlc.narg(min_discount)::int)
-  AND (sqlc.narg(financing)::boolean IS NULL OR l.accepts_financing = sqlc.narg(financing)::boolean)
-  AND (sqlc.narg(min_area)::bigint IS NULL OR coalesce(l.area_private_dm2, l.area_total_dm2, l.area_land_dm2) >= sqlc.narg(min_area)::bigint)
-  AND (sqlc.narg(max_area)::bigint IS NULL OR coalesce(l.area_private_dm2, l.area_total_dm2, l.area_land_dm2) <= sqlc.narg(max_area)::bigint)
-  AND (sqlc.narg(min_bedrooms)::int IS NULL OR l.bedrooms >= sqlc.narg(min_bedrooms)::int);
 
 -- Cidades e bairros com imóveis ativos, por trigramas sobre o texto sem acento e em
 -- minúsculas. "sao joze" acha São José.

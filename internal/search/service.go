@@ -7,15 +7,6 @@ import (
 	"unicode/utf8"
 )
 
-// MapPoint é um ponto do mapa.
-type MapPoint struct {
-	ID           string
-	Location     Location
-	PriceCents   int64
-	DiscountBP   int32
-	PropertyType string
-}
-
 // PlaceRow é uma cidade ou bairro como o repositório devolve.
 type PlaceRow struct {
 	Kind     string // city ou district
@@ -37,7 +28,6 @@ type Place struct {
 // Reader lê o catálogo para a busca.
 type Reader interface {
 	Search(ctx context.Context, f Filter, sort Sort, after *Keyset, limit int, recentSince time.Time) ([]Row, error)
-	MapPoints(ctx context.Context, f Filter) ([]MapPoint, error)
 	Places(ctx context.Context, q string, limit int) ([]PlaceRow, error)
 	// LatestListDate devolve a data da lista mais recente já aplicada.
 	LatestListDate(ctx context.Context) (date time.Time, found bool, err error)
@@ -48,12 +38,6 @@ type Result struct {
 	Items      []Summary
 	NextCursor string     // vazio na última página
 	ListDate   *time.Time // data da lista mais recente: vai no rodapé
-}
-
-// MapResult são os pontos do mapa.
-type MapResult struct {
-	Points   []MapPoint
-	ListDate *time.Time
 }
 
 // Service é o caso de uso da busca.
@@ -104,28 +88,6 @@ func (s *Service) Search(ctx context.Context, f Filter, sort Sort, cursor string
 	res.Items = make([]Summary, len(rows))
 	for i, r := range rows {
 		res.Items[i] = summarize(r, recentSince)
-	}
-	return res, nil
-}
-
-// Map devolve os pontos do mapa com os mesmos filtros da lista (sem a área do mapa).
-func (s *Service) Map(ctx context.Context, f Filter) (MapResult, error) {
-	f.Normalize()
-	f.BBox = nil
-	if err := f.Validate(); err != nil {
-		return MapResult{}, err
-	}
-	points, err := s.r.MapPoints(ctx, f)
-	if err != nil {
-		return MapResult{}, err
-	}
-	latest, found, err := s.r.LatestListDate(ctx)
-	if err != nil {
-		return MapResult{}, err
-	}
-	res := MapResult{Points: points}
-	if found {
-		res.ListDate = &latest
 	}
 	return res, nil
 }

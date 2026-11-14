@@ -22,6 +22,7 @@ type services struct {
 	health  *health.Service
 	search  *search.Service
 	details *search.Details
+	tiles   *search.Tiles
 	admin   *cataloghttp.Handler // nulo no app openapi
 	geo     *geohttp.Handler     // nulo no app openapi
 }
@@ -40,6 +41,7 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 	healthHandler.Probes(mux)
 	searchhttp.New(svc.search).Register(v1)
 	searchhttp.NewDetails(svc.details).Register(v1)
+	searchhttp.NewTiles(svc.tiles).Register(v1)
 
 	botinfohttp.New(cfg.BotContact).Register(mux)
 	if svc.admin != nil {

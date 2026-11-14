@@ -91,7 +91,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 5. Tela de qualidade da localização no admin.
 6. `building_key` calculado para todo imóvel com número.
 7. `GET /listings` com filtros, ordenação (mais recente, menor preço, maior desconto) e paginação por cursor.
-8. `GET /listings/map`: GeoJSON enxuto, servido com cache. *(Feito sem a tarefa `map_snapshot`: montado na hora em cerca de 70 ms, com `Cache-Control` e `ETag`.)*
+8. ~~`GET /listings/map`: GeoJSON enxuto~~ *(substituído em 14/11/2026 por tiles vetoriais do PostGIS, `GET /tiles/listings/{z}/{x}/{y}`: o GeoJSON com a base real tinha 6,6 MB.)*
 9. `GET /places?q=`: cidades e bairros por trigramas sobre texto sem acento. Testes obrigatórios: "sao joze" encontra São José; "santa maria" devolve as opções de RS e DF.
 10. **(app)** SPA: busca com chips de filtro, lista e mapa sincronizados, estado na URL, agrupamento de pontos, "buscar nesta área", área aproximada como círculo. Celular: lista com botão flutuante de mapa.
 11. Card do imóvel e rodapé com a data da lista e a atribuição à Caixa.
