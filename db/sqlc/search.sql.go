@@ -12,6 +12,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getEventsAfter = `-- name: GetEventsAfter :many
+SELECT e.id, e.listing_id, e.kind, e.list_generated_on, e.detail, e.from_initial_load, e.created_at
+FROM listing_events e
+JOIN listings l ON l.id = e.listing_id
+WHERE e.id > $1 AND e.created_at < now() - interval '1 minute' AND NOT l.hidden
+ORDER BY e.id
+LIMIT $2
+`
+
+type GetEventsAfterParams struct {
+	AfterID  int64
+	PageSize int32
+}
+
+type GetEventsAfterRow struct {
+	ID              int64
+	ListingID       pgtype.UUID
+	Kind            string
+	ListGeneratedOn time.Time
+	Detail          []byte
+	FromInitialLoad bool
+	CreatedAt       time.Time
+}
+
+// Feed de mudanças para o app, na ordem em que foram gravadas. Só entram eventos gravados há
+// mais de um minuto: uma aplicação de arquivo ainda aberta não deixa buraco no feed.
+func (q *Queries) GetEventsAfter(ctx context.Context, arg GetEventsAfterParams) ([]GetEventsAfterRow, error) {
+	rows, err := q.db.Query(ctx, getEventsAfter, arg.AfterID, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetEventsAfterRow{}
+	for rows.Next() {
+		var i GetEventsAfterRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ListingID,
+			&i.Kind,
+			&i.ListGeneratedOn,
+			&i.Detail,
+			&i.FromInitialLoad,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getLatestListDate = `-- name: GetLatestListDate :one
 SELECT list_generated_on FROM source_files WHERE applied_at IS NOT NULL
 ORDER BY list_generated_on DESC LIMIT 1
@@ -23,6 +77,211 @@ func (q *Queries) GetLatestListDate(ctx context.Context) (time.Time, error) {
 	var list_generated_on time.Time
 	err := row.Scan(&list_generated_on)
 	return list_generated_on, err
+}
+
+const getListingEvents = `-- name: GetListingEvents :many
+SELECT kind, list_generated_on, detail, from_initial_load
+FROM listing_events WHERE listing_id = $1
+ORDER BY list_generated_on, id
+`
+
+type GetListingEventsRow struct {
+	Kind            string
+	ListGeneratedOn time.Time
+	Detail          []byte
+	FromInitialLoad bool
+}
+
+func (q *Queries) GetListingEvents(ctx context.Context, listingID pgtype.UUID) ([]GetListingEventsRow, error) {
+	rows, err := q.db.Query(ctx, getListingEvents, listingID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetListingEventsRow{}
+	for rows.Next() {
+		var i GetListingEventsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ListGeneratedOn,
+			&i.Detail,
+			&i.FromInitialLoad,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getListingHistory = `-- name: GetListingHistory :many
+SELECT list_generated_on, price_cents, discount_bp, sale_mode
+FROM listing_history WHERE listing_id = $1
+ORDER BY list_generated_on
+`
+
+type GetListingHistoryRow struct {
+	ListGeneratedOn time.Time
+	PriceCents      int64
+	DiscountBp      int32
+	SaleMode        string
+}
+
+// Preço, desconto e modalidade a cada mudança, do mais antigo para o mais novo.
+func (q *Queries) GetListingHistory(ctx context.Context, listingID pgtype.UUID) ([]GetListingHistoryRow, error) {
+	rows, err := q.db.Query(ctx, getListingHistory, listingID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetListingHistoryRow{}
+	for rows.Next() {
+		var i GetListingHistoryRow
+		if err := rows.Scan(
+			&i.ListGeneratedOn,
+			&i.PriceCents,
+			&i.DiscountBp,
+			&i.SaleMode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getListingsByIDs = `-- name: GetListingsByIDs :many
+SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
+       l.address, l.description, l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing,
+       l.property_type, l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots,
+       l.sale_mode, l.sale_mode_text, l.first_seen_on, l.last_seen_on, l.from_initial_load, l.status,
+       l.missing_since, l.removed_on, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.geo_matched_address,
+       l.census_sector, l.address_count, l.source_url,
+       EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
+               AND e.list_generated_on >= $1::date) AS price_dropped
+FROM listings l
+LEFT JOIN cities c ON c.ibge_code = l.city_ibge
+WHERE l.id = ANY($2::uuid[]) AND NOT l.hidden
+`
+
+type GetListingsByIDsParams struct {
+	RecentSince time.Time
+	Ids         []pgtype.UUID
+}
+
+type GetListingsByIDsRow struct {
+	ID                pgtype.UUID
+	CaixaID           string
+	Uf                string
+	City              string
+	District          string
+	CityIbge          *int32
+	CityName          string
+	Address           string
+	Description       string
+	PriceCents        int64
+	AppraisalCents    int64
+	DiscountBp        int32
+	AcceptsFinancing  bool
+	PropertyType      string
+	AreaTotalDm2      *int64
+	AreaPrivateDm2    *int64
+	AreaLandDm2       *int64
+	Bedrooms          *int32
+	ParkingSpots      *int32
+	SaleMode          string
+	SaleModeText      string
+	FirstSeenOn       time.Time
+	LastSeenOn        time.Time
+	FromInitialLoad   bool
+	Status            string
+	MissingSince      *time.Time
+	RemovedOn         *time.Time
+	Lat               *float64
+	Lon               *float64
+	GeoPrecision      string
+	GeoRadiusM        *int32
+	GeoMatchedAddress *string
+	CensusSector      *string
+	AddressCount      *int32
+	SourceUrl         string
+	PriceDropped      bool
+}
+
+// Detalhe de imóveis por ID, em qualquer situação (ativo, ausente ou fora da lista), para o
+// app mostrar o que foi salvo mesmo depois de sair da lista. Ocultos não aparecem.
+func (q *Queries) GetListingsByIDs(ctx context.Context, arg GetListingsByIDsParams) ([]GetListingsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, getListingsByIDs, arg.RecentSince, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetListingsByIDsRow{}
+	for rows.Next() {
+		var i GetListingsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CaixaID,
+			&i.Uf,
+			&i.City,
+			&i.District,
+			&i.CityIbge,
+			&i.CityName,
+			&i.Address,
+			&i.Description,
+			&i.PriceCents,
+			&i.AppraisalCents,
+			&i.DiscountBp,
+			&i.AcceptsFinancing,
+			&i.PropertyType,
+			&i.AreaTotalDm2,
+			&i.AreaPrivateDm2,
+			&i.AreaLandDm2,
+			&i.Bedrooms,
+			&i.ParkingSpots,
+			&i.SaleMode,
+			&i.SaleModeText,
+			&i.FirstSeenOn,
+			&i.LastSeenOn,
+			&i.FromInitialLoad,
+			&i.Status,
+			&i.MissingSince,
+			&i.RemovedOn,
+			&i.Lat,
+			&i.Lon,
+			&i.GeoPrecision,
+			&i.GeoRadiusM,
+			&i.GeoMatchedAddress,
+			&i.CensusSector,
+			&i.AddressCount,
+			&i.SourceUrl,
+			&i.PriceDropped,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listingExists = `-- name: ListingExists :one
+SELECT EXISTS (SELECT 1 FROM listings WHERE id = $1 AND NOT hidden)
+`
+
+func (q *Queries) ListingExists(ctx context.Context, id pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, listingExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const searchCheapest = `-- name: SearchCheapest :many

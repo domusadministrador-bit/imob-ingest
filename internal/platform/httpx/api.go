@@ -13,7 +13,10 @@ import (
 const Prefix = "/api/v1"
 
 // APIVersion é a versão do contrato publicada no OpenAPI.
-const APIVersion = "0.1.0"
+const APIVersion = "0.2.0"
+
+// TokenSecurity marca no OpenAPI as rotas que exigem o token de serviço (API_TOKEN).
+var TokenSecurity = []map[string][]string{{"token": {}}}
 
 // APIOptions ajusta a API.
 type APIOptions struct {
@@ -28,8 +31,11 @@ type APIOptions struct {
 // Os erros seguem a RFC 9457 (formato padrão do huma).
 func NewAPI(mux *http.ServeMux, opts APIOptions) (root huma.API, v1 huma.API) {
 	cfg := huma.DefaultConfig("Imob API", APIVersion)
-	cfg.Info.Description = "Imóveis à venda pela Caixa, com fonte e data em cada informação. " +
-		"A plataforma só informa: não vende, não intermedeia e não tem vínculo com a Caixa."
+	cfg.Info.Description = "API de dados do Imob: imóveis à venda pela Caixa, com fonte e data em cada informação. " +
+		"Só leitura. A plataforma só informa: não vende, não intermedeia e não tem vínculo com a Caixa."
+	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"token": {Type: "http", Scheme: "bearer", Description: "Token de serviço (API_TOKEN), mandado como Authorization: Bearer"},
+	}
 	cfg.OpenAPIPath = Prefix + "/openapi"
 	cfg.SchemasPath = Prefix + "/schemas"
 	cfg.DocsPath = ""

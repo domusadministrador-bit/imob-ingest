@@ -19,10 +19,11 @@ import (
 
 // services são os casos de uso que as rotas usam, já montados.
 type services struct {
-	health *health.Service
-	search *search.Service
-	admin  *cataloghttp.Handler // nulo no app openapi
-	geo    *geohttp.Handler     // nulo no app openapi
+	health  *health.Service
+	search  *search.Service
+	details *search.Details
+	admin   *cataloghttp.Handler // nulo no app openapi
+	geo     *geohttp.Handler     // nulo no app openapi
 }
 
 // newRouter registra todas as rotas num lugar só. O `app api` serve o handler e o
@@ -38,6 +39,7 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 	healthHandler.Register(v1)
 	healthHandler.Probes(mux)
 	searchhttp.New(svc.search).Register(v1)
+	searchhttp.NewDetails(svc.details).Register(v1)
 
 	botinfohttp.New(cfg.BotContact).Register(mux)
 	if svc.admin != nil {
@@ -47,5 +49,5 @@ func newRouter(cfg config.Config, log *slog.Logger, svc services) (http.Handler,
 		svc.geo.Register(mux)
 	}
 
-	return httpx.Middleware(log, mux), api
+	return httpx.Middleware(log, httpx.RequireToken(cfg.APIToken, mux)), api
 }

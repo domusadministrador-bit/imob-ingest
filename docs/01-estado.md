@@ -39,7 +39,9 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
   - tarefa `geo_sync` no worker, a cada 2 minutos: põe na fila os imóveis novos ou com endereço alterado e aplica os resultados (precisão, raio, endereço encontrado, setor censitário, contagem de endereços);
   - contêiner Python com o geocodebr 0.2.0, no perfil `geo` do Compose; só lê e grava `geocode_jobs`. Testes com `make geocoder-test`;
   - página `/admin/geo`: imóveis ativos por precisão e UF, parte com pino (meta de 70%) e a fila do geocodificador.
-- **API de dados** (`internal/search`): `GET /api/v1/listings` (filtros, três ordenações, cursor), `GET /api/v1/listings/map` (GeoJSON com cache e ETag) e `GET /api/v1/places?q=` (cidades e bairros por trigramas, sem acento). Com 25 mil imóveis sintéticos: p95 de cerca de 20 ms na lista e 70 ms no mapa.
+- **API de dados** (`internal/search`), só leitura, com token de serviço (`API_TOKEN`):
+  - busca: `GET /api/v1/listings` (filtros, três ordenações, cursor), `GET /api/v1/listings/map` (GeoJSON com cache e ETag) e `GET /api/v1/places?q=` (cidades e bairros por trigramas, sem acento). Com 25 mil imóveis sintéticos: p95 de cerca de 20 ms na lista e 70 ms no mapa;
+  - para o app: `GET /api/v1/listings/{id}` e `GET /api/v1/listings/batch?ids=` (qualquer situação na lista, até 100 por vez), `GET /api/v1/listings/{id}/history` e o feed `GET /api/v1/events?cursor=`.
 - **API:** as rotas acima, mais `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo` e o admin (`/admin`, `/admin/geo`). Só leitura. Contrato OpenAPI 3.1 em `api/openapi.json`, gerado por `make openapi`; o app gera o cliente a partir dele.
 - **Worker:** River com a tarefa de exemplo `heartbeat`, a `geo_sync` e, quando ligada, a coleta diária.
 - **Docker Compose:** `docker compose up` sobe `db`, `migrate`, `api`, `worker` e `mailpit`; o `probe` e o `geocoder` ficam em perfis à parte. Conferido num clone limpo, sem `.env`, com `make smoke`.
@@ -78,7 +80,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
    - `docker compose --profile geo up -d` e esperar a fila esvaziar em `/admin/geo`;
    - anotar aqui a parte com pino (número, número aproximado ou rua) no total e por UF. Abaixo de 70%, registrar o número real, ajustar a meta do PRD e seguir;
    - medir memória e tempo do lote (`docker stats` durante a passada) e investigar `contagem_cnefe` em prédios conhecidos (pontos em "A verificar").
-5. **API para o app:** `GET /listings/{id}`, `GET /listings/{id}/history`, consulta por lista de IDs, `GET /events?since=` e o token de serviço. Depois, testar a ingestão de ponta a ponta com os arquivos de H1 (importar, localizar, ler pela API).
+5. **Testar a ingestão de ponta a ponta** com os arquivos de H1: `make import`, `docker compose --profile geo up -d`, conferir `/admin` e `/admin/geo` e ler os imóveis pela API.
 6. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 3 (ficha) espera um plano aprovado pelo Vitor.
 
 ## Registro
@@ -92,6 +94,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 11/11/2026 | Etapa 2 (código): endereço normalizado, chave do prédio, fila e aplicação da localização, geocodificador em lote com o geocodebr, `GET /listings`, `/listings/map` e `/places`, tela de busca com lista e mapa, `/admin/geo`. Geocodebr conferido de ponta a ponta com 5 imóveis de Araruama. `make ci` e `make smoke` passam |
 | 11/11/2026 | Front refeito com shadcn/ui e mapcn; layout com lista, mapa e filtros à direita; começo da Etapa 4: login por código, organização pessoal, salvos com Row Level Security e teste de isolamento, telas de entrar e de salvos. `make ci` e `make smoke` passam |
 | 14/11/2026 | Divisão do projeto: este repositório vira só o serviço de dados (ingestão e API de leitura). Removidos daqui o login, as contas, os salvos, a sessão, a migração 000006 (nunca foi para produção) e a SPA; o contrato da API passou para `api/openapi.json`. O banco local do Compose estava vazio quando foi religado |
+| 14/11/2026 | API para o app: detalhe e lote por IDs (qualquer situação na lista), histórico, feed de mudanças com cursor e token de serviço. `make ci` e `make smoke` passam |
 
 ## Decisões
 
@@ -135,6 +138,8 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 14/11/2026 | **Este repositório é só o serviço de dados**: coleta, processamento e API de leitura em Go. O app (telas, contas, clientes, salvos, avisos) é outro projeto, em TypeScript com Better Auth, e consome a API | Pedido do Vitor. O Go fica no que faz bem; o Better Auth já traz login por código, Google e organizações. Mais fontes de dados virão para cá |
 | 14/11/2026 | **Dois bancos no mesmo servidor Postgres:** o de ingestão (deste serviço, com PostGIS e River) e o `imob_app` (do app, Postgres simples). Cada um com seu usuário; o app lê os dados só pela API e guarda apenas o `id` do imóvel | Dados públicos e reconstruíveis separados de dados pessoais; backups diferentes; a API vira o único contrato. Servidores separados só se a carga pedir (é só trocar a conexão) |
 | 14/11/2026 | O banco de ingestão continua em PostgreSQL com PostGIS, sem trocar de motor | Volume pequeno (uns 22 mil imóveis ativos); medido p95 de 20 ms na lista e 70 ms no mapa. PostGIS, trigramas e a fila River dependem dele. Se o histórico pesar nas estatísticas, exporta-se para DuckDB |
+| 14/11/2026 | Feed `GET /events` com cursor opaco e atraso de um minuto; sem expor o número interno do evento | A ordem interna não vira identificador público. O atraso evita que o app pule um evento de uma aplicação de arquivo ainda aberta |
+| 14/11/2026 | Token de serviço único (`API_TOKEN`, Bearer) nas rotas de dados; obrigatório em produção | Um consumidor só (o app), pela rede interna. Chaves por cliente só se surgirem outros consumidores |
 | 14/11/2026 | Personas revistas: pessoa que compra para si e investidor que compra para clientes, com os imóveis de cada cliente separados. Detalhar depois, no app | Decisão do Vitor |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* **Etapa 4 começa** pelo login e pelos salvos, antes de as etapas anteriores fecharem | Pedido do Vitor: salvar imóveis, e só com conta ("o sistema só funciona as coisas logado"). O Dashboard fica para uma conversa futura |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* Row Level Security com `SET LOCAL ROLE imob_app` dentro das transações de organização, e não um usuário de banco separado para a aplicação | O usuário do Compose é superusuário (ignora RLS). Trocar de papel só nas operações de organização isola os dados sem mudar coleta, busca e River; o papel não tem senha nem login |

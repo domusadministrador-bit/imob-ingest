@@ -133,3 +133,42 @@ LIMIT sqlc.arg(page_size);
 -- name: GetLatestListDate :one
 SELECT list_generated_on FROM source_files WHERE applied_at IS NOT NULL
 ORDER BY list_generated_on DESC LIMIT 1;
+
+-- Detalhe de imóveis por ID, em qualquer situação (ativo, ausente ou fora da lista), para o
+-- app mostrar o que foi salvo mesmo depois de sair da lista. Ocultos não aparecem.
+-- name: GetListingsByIDs :many
+SELECT l.id, l.caixa_id, l.uf, l.city, l.district, l.city_ibge, coalesce(c.name, '')::text AS city_name,
+       l.address, l.description, l.price_cents, l.appraisal_cents, l.discount_bp, l.accepts_financing,
+       l.property_type, l.area_total_dm2, l.area_private_dm2, l.area_land_dm2, l.bedrooms, l.parking_spots,
+       l.sale_mode, l.sale_mode_text, l.first_seen_on, l.last_seen_on, l.from_initial_load, l.status,
+       l.missing_since, l.removed_on, l.lat, l.lon, l.geo_precision, l.geo_radius_m, l.geo_matched_address,
+       l.census_sector, l.address_count, l.source_url,
+       EXISTS (SELECT 1 FROM listing_events e WHERE e.listing_id = l.id AND e.kind = 'price_down'
+               AND e.list_generated_on >= sqlc.arg(recent_since)::date) AS price_dropped
+FROM listings l
+LEFT JOIN cities c ON c.ibge_code = l.city_ibge
+WHERE l.id = ANY(sqlc.arg(ids)::uuid[]) AND NOT l.hidden;
+
+-- name: ListingExists :one
+SELECT EXISTS (SELECT 1 FROM listings WHERE id = $1 AND NOT hidden);
+
+-- Preço, desconto e modalidade a cada mudança, do mais antigo para o mais novo.
+-- name: GetListingHistory :many
+SELECT list_generated_on, price_cents, discount_bp, sale_mode
+FROM listing_history WHERE listing_id = $1
+ORDER BY list_generated_on;
+
+-- name: GetListingEvents :many
+SELECT kind, list_generated_on, detail, from_initial_load
+FROM listing_events WHERE listing_id = $1
+ORDER BY list_generated_on, id;
+
+-- Feed de mudanças para o app, na ordem em que foram gravadas. Só entram eventos gravados há
+-- mais de um minuto: uma aplicação de arquivo ainda aberta não deixa buraco no feed.
+-- name: GetEventsAfter :many
+SELECT e.id, e.listing_id, e.kind, e.list_generated_on, e.detail, e.from_initial_load, e.created_at
+FROM listing_events e
+JOIN listings l ON l.id = e.listing_id
+WHERE e.id > sqlc.arg(after_id) AND e.created_at < now() - interval '1 minute' AND NOT l.hidden
+ORDER BY e.id
+LIMIT sqlc.arg(page_size);

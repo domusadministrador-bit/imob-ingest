@@ -1,6 +1,25 @@
 {
   "components": {
     "schemas": {
+      "BatchOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Os encontrados, na ordem pedida; IDs desconhecidos ficam de fora",
+            "items": {
+              "$ref": "#/components/schemas/ListingDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -73,6 +92,34 @@
         },
         "type": "object"
       },
+      "EventsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ListingEvent"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "has_more": {
+            "description": "Há mais eventos: consulte de novo já",
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "description": "Guarde e mande na próxima consulta. Igual ao recebido quando não houve mudança nova",
+            "type": "string"
+          }
+        },
+        "required": [
+          "events",
+          "next_cursor",
+          "has_more"
+        ],
+        "type": "object"
+      },
       "Feature": {
         "additionalProperties": false,
         "properties": {
@@ -125,6 +172,69 @@
           "status",
           "database",
           "checked_at"
+        ],
+        "type": "object"
+      },
+      "HistoryEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_bp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "list_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "price_cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sale_mode": {
+            "enum": [
+              "direct_online",
+              "online",
+              "sfi_auction",
+              "open_bid",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "list_date",
+          "price_cents",
+          "discount_bp",
+          "sale_mode"
+        ],
+        "type": "object"
+      },
+      "HistoryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ListingEvent"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "history": {
+            "description": "Uma linha na primeira aparição e a cada mudança de preço, desconto ou modalidade",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "history",
+          "events"
         ],
         "type": "object"
       },
@@ -234,6 +344,228 @@
           "is_new",
           "price_dropped",
           "source_url"
+        ],
+        "type": "object"
+      },
+      "ListingDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "accepts_financing": {
+            "type": "boolean"
+          },
+          "address": {
+            "description": "Endereço como vem na lista",
+            "type": "string"
+          },
+          "address_count": {
+            "description": "Endereços no mesmo ponto, segundo o cadastro do IBGE",
+            "format": "int32",
+            "type": "integer"
+          },
+          "appraisal_cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "area_land_m2": {
+            "format": "double",
+            "type": "number"
+          },
+          "area_m2": {
+            "description": "Área principal: privativa, senão total, senão do terreno",
+            "format": "double",
+            "type": "number"
+          },
+          "area_private_m2": {
+            "format": "double",
+            "type": "number"
+          },
+          "area_total_m2": {
+            "format": "double",
+            "type": "number"
+          },
+          "bedrooms": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "caixa_id": {
+            "type": "string"
+          },
+          "census_sector": {
+            "description": "Setor censitário do IBGE",
+            "type": "string"
+          },
+          "city": {
+            "description": "Nome para mostrar",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "discount_bp": {
+            "description": "Centésimos de ponto percentual: 6039 = 60,39%",
+            "format": "int32",
+            "type": "integer"
+          },
+          "district": {
+            "description": "Nome para mostrar",
+            "type": "string"
+          },
+          "first_seen_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_new": {
+            "description": "Entrou na lista nos últimos 7 dias",
+            "type": "boolean"
+          },
+          "last_seen_on": {
+            "description": "Última lista em que apareceu",
+            "format": "date",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location",
+            "description": "Nulo enquanto o imóvel não foi localizado"
+          },
+          "matched_address": {
+            "description": "Endereço encontrado no cadastro de endereços do IBGE",
+            "type": "string"
+          },
+          "missing_since": {
+            "description": "Primeira lista em que faltou",
+            "format": "date",
+            "type": "string"
+          },
+          "parking_spots": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "price_cents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "price_dropped": {
+            "description": "O preço caiu nos últimos 7 dias",
+            "type": "boolean"
+          },
+          "property_type": {
+            "enum": [
+              "house",
+              "apartment",
+              "land",
+              "commercial",
+              "other"
+            ],
+            "type": "string"
+          },
+          "removed_on": {
+            "description": "Data em que saiu da lista",
+            "format": "date",
+            "type": "string"
+          },
+          "sale_mode": {
+            "enum": [
+              "direct_online",
+              "online",
+              "sfi_auction",
+              "open_bid",
+              "other"
+            ],
+            "type": "string"
+          },
+          "sale_mode_text": {
+            "description": "Modalidade como vem na lista",
+            "type": "string"
+          },
+          "source_url": {
+            "description": "Anúncio oficial na Caixa",
+            "type": "string"
+          },
+          "status": {
+            "description": "active: na lista mais recente; missing: faltou na lista mais recente; removed: saiu da lista",
+            "enum": [
+              "active",
+              "missing",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "uf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "description",
+          "sale_mode_text",
+          "status",
+          "last_seen_on",
+          "id",
+          "caixa_id",
+          "uf",
+          "city",
+          "district",
+          "price_cents",
+          "appraisal_cents",
+          "discount_bp",
+          "accepts_financing",
+          "property_type",
+          "sale_mode",
+          "first_seen_on",
+          "is_new",
+          "price_dropped",
+          "source_url"
+        ],
+        "type": "object"
+      },
+      "ListingEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "additionalProperties": {},
+            "description": "Valores da mudança: from e to (preço em centavos ou modalidade), previous_status, missing_since",
+            "type": "object"
+          },
+          "from_initial_load": {
+            "description": "O imóvel já estava na lista na primeira coleta da UF",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "new: entrou na lista; missing: faltou numa lista; removed: saiu da lista; returned: voltou",
+            "enum": [
+              "new",
+              "price_down",
+              "price_up",
+              "mode_changed",
+              "missing",
+              "removed",
+              "returned"
+            ],
+            "type": "string"
+          },
+          "list_date": {
+            "description": "Data da lista em que a mudança apareceu",
+            "format": "date",
+            "type": "string"
+          },
+          "listing_id": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "description": "Quando o evento foi gravado (só no feed)",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "kind",
+          "list_date",
+          "detail",
+          "from_initial_load"
         ],
         "type": "object"
       },
@@ -470,15 +802,93 @@
         ],
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "token": {
+        "description": "Token de serviço (API_TOKEN), mandado como Authorization: Bearer",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
-    "description": "Imóveis à venda pela Caixa, com fonte e data em cada informação. A plataforma só informa: não vende, não intermedeia e não tem vínculo com a Caixa.",
+    "description": "API de dados do Imob: imóveis à venda pela Caixa, com fonte e data em cada informação. Só leitura. A plataforma só informa: não vende, não intermedeia e não tem vínculo com a Caixa.",
     "title": "Imob API",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/events": {
+      "get": {
+        "description": "Para o app avisar os usuários. Guarde next_cursor e consulte de novo de tempos em tempos. Um evento entra no feed um minuto depois de gravado. A carga inicial de cada UF não gera eventos.",
+        "operationId": "list-events",
+        "parameters": [
+          {
+            "description": "next_cursor da resposta anterior; vazio começa do início",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "next_cursor da resposta anterior; vazio começa do início",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 500,
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Feed de mudanças, na ordem em que foram gravadas",
+        "tags": [
+          "imóveis"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Responde sempre 200; o campo status diz se o sistema está pronto.",
@@ -723,9 +1133,73 @@
             "description": "Error"
           }
         },
+        "security": [
+          {
+            "token": []
+          }
+        ],
         "summary": "Imóveis ativos, com filtros, ordenação e paginação por cursor",
         "tags": [
           "busca"
+        ]
+      }
+    },
+    "/api/v1/listings/batch": {
+      "get": {
+        "operationId": "get-listings-batch",
+        "parameters": [
+          {
+            "description": "IDs separados por vírgula, até 100",
+            "explode": false,
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "description": "IDs separados por vírgula, até 100",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Vários imóveis por ID, em qualquer situação na lista",
+        "tags": [
+          "imóveis"
         ]
       }
     },
@@ -905,9 +1379,150 @@
             "description": "Error"
           }
         },
+        "security": [
+          {
+            "token": []
+          }
+        ],
         "summary": "Pontos do mapa em GeoJSON, com os mesmos filtros da lista",
         "tags": [
           "busca"
+        ]
+      }
+    },
+    "/api/v1/listings/{id}": {
+      "get": {
+        "operationId": "get-listing",
+        "parameters": [
+          {
+            "description": "ID do imóvel (campo id de GET /listings)",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "ID do imóvel (campo id de GET /listings)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Um imóvel, em qualquer situação na lista (ativo, ausente ou fora)",
+        "tags": [
+          "imóveis"
+        ]
+      }
+    },
+    "/api/v1/listings/{id}/history": {
+      "get": {
+        "operationId": "get-listing-history",
+        "parameters": [
+          {
+            "description": "ID do imóvel (campo id de GET /listings)",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "ID do imóvel (campo id de GET /listings)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Histórico de preço e mudanças de um imóvel",
+        "tags": [
+          "imóveis"
         ]
       }
     },
@@ -951,6 +1566,11 @@
             "description": "Error"
           }
         },
+        "security": [
+          {
+            "token": []
+          }
+        ],
         "summary": "Cidades e bairros com imóveis, tolerando erro de digitação e falta de acento",
         "tags": [
           "busca"

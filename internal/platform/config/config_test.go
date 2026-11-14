@@ -49,6 +49,7 @@ func TestLoadReadsValues(t *testing.T) {
 		"MAIL_FROM":              "Robo <robo@exemplo.com>",
 		"ALERT_EMAIL_TO":         " a@exemplo.com, b@exemplo.com ,",
 		"ADMIN_PASSWORD":         "senha-do-admin",
+		"API_TOKEN":              "0123456789abcdef0123456789abcdef",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -70,6 +71,7 @@ func TestLoadReadsValues(t *testing.T) {
 	want.SMTPAddr, want.SMTPUser, want.SMTPPassword, want.MailFrom = "smtp.exemplo.com:587", "robo", "segredo", "Robo <robo@exemplo.com>"
 	want.AlertEmailTo = []string{"a@exemplo.com", "b@exemplo.com"}
 	want.AdminPassword = "senha-do-admin"
+	want.APIToken = "0123456789abcdef0123456789abcdef"
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load =\n%+v\nesperado\n%+v", cfg, want)
 	}
@@ -94,6 +96,8 @@ func TestLoadRejectsInvalid(t *testing.T) {
 		"coleta ligada ilegível":     {map[string]string{"COLLECT_ENABLED": "talvez"}, "COLLECT_ENABLED"},
 		"hora da coleta ilegível":    {map[string]string{"COLLECT_AT": "4h30"}, "COLLECT_AT"},
 		"vários erros de uma só vez": {map[string]string{"APP_ENV": "x", "LOG_LEVEL": "y"}, "LOG_LEVEL"},
+		"produção sem token da API":  {map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://db/x", "BOT_CONTACT": "x@y"}, "API_TOKEN"},
+		"produção com token curto":   {map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres://db/x", "BOT_CONTACT": "x@y", "API_TOKEN": "curto"}, "API_TOKEN"},
 	}
 	for name, c := range cases {
 		_, err := Load(env(c.vars))

@@ -26,12 +26,21 @@ type Querier interface {
 	// Tela de qualidade da localização: imóveis ativos por UF e precisão.
 	CountListingsByPrecision(ctx context.Context) ([]CountListingsByPrecisionRow, error)
 	CreateProbeRequest(ctx context.Context, arg CreateProbeRequestParams) error
+	// Feed de mudanças para o app, na ordem em que foram gravadas. Só entram eventos gravados há
+	// mais de um minuto: uma aplicação de arquivo ainda aberta não deixa buraco no feed.
+	GetEventsAfter(ctx context.Context, arg GetEventsAfterParams) ([]GetEventsAfterRow, error)
 	GetLastAppliedFile(ctx context.Context, uf string) (GetLastAppliedFileRow, error)
 	// Bloqueio mais recente visto pela coleta ou pelo probe: os dois saem do mesmo IP.
 	GetLastBlockAt(ctx context.Context) (time.Time, error)
 	GetLastProbeBlock(ctx context.Context) (time.Time, error)
 	// Data da lista mais recente já aplicada: vai no rodapé de toda tela.
 	GetLatestListDate(ctx context.Context) (time.Time, error)
+	GetListingEvents(ctx context.Context, listingID pgtype.UUID) ([]GetListingEventsRow, error)
+	// Preço, desconto e modalidade a cada mudança, do mais antigo para o mais novo.
+	GetListingHistory(ctx context.Context, listingID pgtype.UUID) ([]GetListingHistoryRow, error)
+	// Detalhe de imóveis por ID, em qualquer situação (ativo, ausente ou fora da lista), para o
+	// app mostrar o que foi salvo mesmo depois de sair da lista. Ocultos não aparecem.
+	GetListingsByIDs(ctx context.Context, arg GetListingsByIDsParams) ([]GetListingsByIDsRow, error)
 	InsertCollectionRun(ctx context.Context, arg InsertCollectionRunParams) error
 	InsertEvents(ctx context.Context, arg []InsertEventsParams) (int64, error)
 	InsertHistory(ctx context.Context, arg []InsertHistoryParams) (int64, error)
@@ -46,6 +55,7 @@ type Querier interface {
 	ListListingsToGeocode(ctx context.Context, limit int32) ([]ListListingsToGeocodeRow, error)
 	ListProbeRequests(ctx context.Context) ([]ProbeRequest, error)
 	ListProbedUFs(ctx context.Context, arg ListProbedUFsParams) ([]string, error)
+	ListingExists(ctx context.Context, id pgtype.UUID) (bool, error)
 	// Trava a UF até o fim da transação: worker, importador e admin nunca aplicam a mesma
 	// UF ao mesmo tempo.
 	LockUF(ctx context.Context, uf string) error

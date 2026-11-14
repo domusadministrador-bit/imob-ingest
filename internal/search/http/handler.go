@@ -18,6 +18,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"imob/internal/platform/httpx"
 	"imob/internal/search"
 )
 
@@ -192,13 +193,16 @@ type placesOutput struct {
 // Register registra as rotas no grupo da API.
 func (h *Handler) Register(api huma.API) {
 	huma.Register(api, huma.Operation{OperationID: "list-listings", Method: http.MethodGet, Path: "/listings",
-		Summary: "Imóveis ativos, com filtros, ordenação e paginação por cursor", Tags: []string{"busca"}},
+		Summary: "Imóveis ativos, com filtros, ordenação e paginação por cursor", Tags: []string{"busca"},
+		Security: httpx.TokenSecurity},
 		h.listings)
 	huma.Register(api, huma.Operation{OperationID: "map-listings", Method: http.MethodGet, Path: "/listings/map",
-		Summary: "Pontos do mapa em GeoJSON, com os mesmos filtros da lista", Tags: []string{"busca"}},
+		Summary: "Pontos do mapa em GeoJSON, com os mesmos filtros da lista", Tags: []string{"busca"},
+		Security: httpx.TokenSecurity},
 		h.mapPoints)
 	huma.Register(api, huma.Operation{OperationID: "search-places", Method: http.MethodGet, Path: "/places",
-		Summary: "Cidades e bairros com imóveis, tolerando erro de digitação e falta de acento", Tags: []string{"busca"}},
+		Summary: "Cidades e bairros com imóveis, tolerando erro de digitação e falta de acento", Tags: []string{"busca"},
+		Security: httpx.TokenSecurity},
 		h.places)
 }
 

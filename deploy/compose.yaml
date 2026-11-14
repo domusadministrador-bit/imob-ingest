@@ -58,6 +58,7 @@ services:
       BOT_CONTACT: ${BOT_CONTACT:-}
       BOT_INFO_URL: ${BOT_INFO_URL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      API_TOKEN: ${API_TOKEN:-}
       # Fixo: a coleta só liga com deploy/compose.server.yaml, no servidor escolhido.
       COLLECT_ENABLED: "false"
     ports:

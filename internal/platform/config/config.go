@@ -57,6 +57,10 @@ type Config struct {
 	// AdminPassword protege /admin. Vazia, o admin não existe.
 	AdminPassword string
 
+	// APIToken é o token de serviço que o app manda para ler a API de dados. Vazio, a API
+	// fica aberta: só permitido fora de produção.
+	APIToken string
+
 	// SMTP para os avisos à equipe. Sem SMTPAddr ou sem AlertEmailTo, os avisos vão só
 	// para o log.
 	SMTPAddr     string
@@ -82,6 +86,7 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.CollectHour, cfg.CollectMinute = r.clock("COLLECT_AT", 4, 30)
 	cfg.AdminPassword = r.str("ADMIN_PASSWORD", "")
+	cfg.APIToken = r.str("API_TOKEN", "")
 	cfg.SMTPAddr = r.str("SMTP_ADDR", "")
 	cfg.SMTPUser = r.str("SMTP_USER", "")
 	cfg.SMTPPassword = r.str("SMTP_PASSWORD", "")
@@ -122,6 +127,9 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		if cfg.BotContact == "" {
 			r.fail("BOT_CONTACT é obrigatório em produção: o robô precisa se identificar")
+		}
+		if len(cfg.APIToken) < 32 {
+			r.fail("API_TOKEN é obrigatório em produção, com pelo menos 32 caracteres (openssl rand -hex 32)")
 		}
 	}
 	return cfg, r.err()

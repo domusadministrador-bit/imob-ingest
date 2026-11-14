@@ -210,9 +210,9 @@ Prefixo `/api/v1`. O contrato real é o OpenAPI gerado (`api/openapi.json`). Só
 
 | Grupo | Rotas |
 | --- | --- |
-| Catálogo | `GET /listings` · `GET /listings/map` (feitos) · `GET /listings/{id}` · `GET /listings/{id}/history` |
-| Mudanças | `GET /events?since=` (feed de eventos: novo, preço caiu ou subiu, mudou de modalidade, faltou, saiu da lista, voltou), para o app avisar os usuários sem ler este banco |
-| Busca | `GET /places?q=` (feito) |
+| Busca | `GET /listings` (ativos, com filtros, ordenação e cursor) · `GET /listings/map` (GeoJSON) · `GET /places?q=` (cidades e bairros) |
+| Imóveis | `GET /listings/{id}` e `GET /listings/batch?ids=` (até 100), em qualquer situação na lista (ativo, ausente ou fora), com endereço, descrição, áreas e dados da localização · `GET /listings/{id}/history` (preço, desconto e modalidade a cada mudança, e os eventos) |
+| Mudanças | `GET /events?cursor=` (feed de eventos: novo, preço caiu ou subiu, mudou de modalidade, faltou, saiu da lista, voltou), para o app avisar os usuários sem ler este banco. Cursor opaco; o evento entra no feed um minuto depois de gravado, para uma aplicação de arquivo ainda aberta não deixar buraco. A carga inicial de cada UF não gera eventos |
 | Ficha (Etapa 3) | `GET /listings/{id}/sheet` |
 | Relógio (Etapa 5) | `GET /listings/{id}/clock` · `GET /price-waves?uf=` |
 | Sistema | `GET /health` (feito) |
@@ -225,7 +225,7 @@ Regras:
 - Localização sempre com a precisão; `exact` só para `number`, `number_approx` e `street` (regra 8).
 - `GET /listings/map` é montado na hora (cerca de 70 ms com 25 mil imóveis) e servido com `Cache-Control: public, max-age=300` e `ETag`. Não há tarefa `map_snapshot`.
 - `GET /listings` pagina por cursor opaco (chave da ordenação + `id`), nunca por deslocamento.
-- Acesso do app pela rede interna, com token de serviço (a definir). Os dados vêm de fontes públicas, mas a API não fica aberta a qualquer um.
+- **Token de serviço:** as rotas de dados exigem `Authorization: Bearer <API_TOKEN>`. Ficam abertos `/api/v1/health`, o OpenAPI e a documentação. Sem `API_TOKEN` (só no desenvolvimento), a API fica aberta; em produção ele é obrigatório, com pelo menos 32 caracteres. O app acessa pela rede interna.
 
 ## 7. Tarefas do worker
 

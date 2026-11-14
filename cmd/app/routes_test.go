@@ -98,3 +98,30 @@ func TestOpenAPIIsDeterministic(t *testing.T) {
 		t.Error("o OpenAPI gerado muda de uma execução para outra")
 	}
 }
+
+func TestRouterRequiresServiceToken(t *testing.T) {
+	cfg, err := config.Load(func(name string) string {
+		if name == "API_TOKEN" {
+			return "token-de-teste"
+		}
+		return ""
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, _ := newRouter(cfg, applog.Discard(), services{
+		health:  health.NewService(fakePinger{}, clock.System{}),
+		search:  search.NewService(nil),
+		details: search.NewDetails(nil),
+	})
+	for _, path := range []string{"/api/v1/listings", "/api/v1/listings/batch?ids=a", "/api/v1/listings/x/history", "/api/v1/events", "/api/v1/places?q=rio"} {
+		if rec := get(h, path); rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s sem token: %d, esperado 401", path, rec.Code)
+		}
+	}
+	for _, path := range []string{"/api/v1/health", "/api/v1/openapi.json", "/healthz", "/robo"} {
+		if rec := get(h, path); rec.Code != http.StatusOK {
+			t.Errorf("%s: %d, esperado 200 sem token", path, rec.Code)
+		}
+	}
+}
