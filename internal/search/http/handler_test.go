@@ -34,11 +34,13 @@ func TestListingsConvertsParams(t *testing.T) {
 func TestListingsResponse(t *testing.T) {
 	lat, lon := -22.9, -43.1
 	area := int64(5201)
+	ibge := int32(3300209)
 	listDate := time.Date(2026, 11, 10, 0, 0, 0, 0, time.UTC)
 	svc := newMocksearcher(t)
 	svc.EXPECT().Search(mock.Anything, mock.Anything, search.SortRecent, "", 30).Return(search.Result{
 		Items: []search.Summary{{
-			Row:       search.Row{ID: "id-1", CaixaID: "8444413568670", UF: "RJ", PriceCents: 6496297, DiscountBP: 6039, FirstSeenOn: listDate},
+			Row: search.Row{ID: "id-1", CaixaID: "8444413568670", UF: "RJ", City: "ARARUAMA", District: "ITATIQUARA",
+				CityIBGE: &ibge, PriceCents: 6496297, DiscountBP: 6039, FirstSeenOn: listDate},
 			CityLabel: "Araruama", DistrictLabel: "Itatiquara", AreaDM2: &area, IsNew: true,
 			Location: &search.Location{Lat: lat, Lon: lon, Precision: "district"},
 		}},
@@ -51,10 +53,14 @@ func TestListingsResponse(t *testing.T) {
 	resp := api.Get("/listings")
 	var body struct {
 		Items []struct {
-			City     string   `json:"city"`
-			AreaM2   *float64 `json:"area_m2"`
-			IsNew    bool     `json:"is_new"`
-			Location struct {
+			City          string   `json:"city"`
+			District      string   `json:"district"`
+			CityIBGE      *int32   `json:"city_ibge"`
+			CityLabel     string   `json:"city_label"`
+			DistrictLabel string   `json:"district_label"`
+			AreaM2        *float64 `json:"area_m2"`
+			IsNew         bool     `json:"is_new"`
+			Location      struct {
 				Precision string `json:"precision"`
 				Exact     bool   `json:"exact"`
 			} `json:"location"`
@@ -66,7 +72,12 @@ func TestListingsResponse(t *testing.T) {
 		t.Fatal(err)
 	}
 	it := body.Items[0]
-	if it.City != "Araruama" || *it.AreaM2 != 52.01 || !it.IsNew || it.Location.Exact || it.Location.Precision != "district" {
+	// Texto da Caixa sem mudança; nomes para mostrar e código do IBGE em campos à parte.
+	if it.City != "ARARUAMA" || it.District != "ITATIQUARA" || it.CityIBGE == nil || *it.CityIBGE != 3300209 ||
+		it.CityLabel != "Araruama" || it.DistrictLabel != "Itatiquara" {
+		t.Errorf("nomes = %+v", it)
+	}
+	if *it.AreaM2 != 52.01 || !it.IsNew || it.Location.Exact || it.Location.Precision != "district" {
 		t.Errorf("item = %+v", it)
 	}
 	if body.NextCursor != "proxima" || body.ListDate != "2026-11-10" {
@@ -92,17 +103,20 @@ func TestListingsRejectsInvalidFilter(t *testing.T) {
 func TestPlaces(t *testing.T) {
 	svc := newMocksearcher(t)
 	svc.EXPECT().Places(mock.Anything, "sao joze").Return([]search.Place{{
-		PlaceRow: search.PlaceRow{Kind: "city", UF: "SC", City: "SAO JOSE", Listings: 4},
+		PlaceRow: search.PlaceRow{Kind: "city", UF: "SC", City: "SAO JOSE", CityIBGE: ptr(int32(4216602)), Listings: 4},
 		Label:    "São José", CityLabel: "São José",
 	}}, nil).Once()
 	_, api := humatest.New(t)
 	New(svc).Register(api)
 
 	resp := api.Get("/places?q=sao%20joze")
-	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), `"label":"São José"`) || !strings.Contains(resp.Body.String(), `"city":"SAO JOSE"`) {
+	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), `"label":"São José"`) || !strings.Contains(resp.Body.String(), `"city":"SAO JOSE"`) ||
+		!strings.Contains(resp.Body.String(), `"city_ibge":4216602`) {
 		t.Errorf("%d %s", resp.Code, resp.Body.String())
 	}
 	if resp := api.Get("/places?q=s"); resp.Code != http.StatusUnprocessableEntity {
 		t.Errorf("uma letra: %d, esperado 422", resp.Code)
 	}
 }
+
+func ptr[T any](v T) *T { return &v }

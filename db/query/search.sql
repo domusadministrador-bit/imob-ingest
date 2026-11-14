@@ -89,10 +89,10 @@ LIMIT sqlc.arg(page_size);
 -- Cidades e bairros com imóveis ativos, por trigramas sobre o texto sem acento e em
 -- minúsculas. "sao joze" acha São José.
 -- name: SearchPlaces :many
-SELECT kind::text AS kind, uf, city, district, ibge_name::text AS ibge_name, listings::int AS listings,
+SELECT kind::text AS kind, uf, city, district, city_ibge::int AS city_ibge, ibge_name::text AS ibge_name, listings::int AS listings,
        score::float8 AS similarity
 FROM (
-    SELECT 'city' AS kind, l.uf, l.city, ''::text AS district, coalesce(max(c.name), '') AS ibge_name,
+    SELECT 'city' AS kind, l.uf, l.city, ''::text AS district, coalesce(max(l.city_ibge), 0)::int AS city_ibge, coalesce(max(c.name), '') AS ibge_name,
            count(*) AS listings, similarity(lower(immutable_unaccent(l.city)), lower(immutable_unaccent(sqlc.arg(q)::text))) AS score
     FROM listings l
     LEFT JOIN cities c ON c.ibge_code = l.city_ibge
@@ -100,7 +100,7 @@ FROM (
       AND lower(immutable_unaccent(l.city)) % lower(immutable_unaccent(sqlc.arg(q)::text))
     GROUP BY l.uf, l.city
     UNION ALL
-    SELECT 'district' AS kind, l.uf, l.city, l.district, coalesce(max(c.name), '') AS ibge_name,
+    SELECT 'district' AS kind, l.uf, l.city, l.district, coalesce(max(l.city_ibge), 0)::int AS city_ibge, coalesce(max(c.name), '') AS ibge_name,
            count(*) AS listings, similarity(lower(immutable_unaccent(l.district)), lower(immutable_unaccent(sqlc.arg(q)::text))) AS score
     FROM listings l
     LEFT JOIN cities c ON c.ibge_code = l.city_ibge

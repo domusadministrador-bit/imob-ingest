@@ -15,6 +15,7 @@ type PlaceRow struct {
 	UF       string
 	City     string // como vem na lista
 	District string
+	CityIBGE *int32
 	IBGEName string
 	Listings int
 	// Similarity é a semelhança do nome com o texto buscado, de 0 a 1 (trigramas).

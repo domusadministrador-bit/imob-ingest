@@ -74,7 +74,8 @@ func TestPlaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(places) == 0 || places[0].Label != "São José" || places[0].UF != "SC" || places[0].City != "SAO JOSE" {
+	if len(places) == 0 || places[0].Label != "São José" || places[0].UF != "SC" || places[0].City != "SAO JOSE" ||
+		places[0].CityIBGE == nil || *places[0].CityIBGE != 4216602 {
 		t.Errorf("\"sao joze\" = %+v, esperado São José (SC) primeiro", places)
 	}
 

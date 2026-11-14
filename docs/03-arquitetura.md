@@ -224,6 +224,7 @@ Fora da API: `GET /healthz`, `GET /readyz`, `GET /robo` (identidade do robô, ex
 Regras:
 
 - Dinheiro em centavos inteiros. Erros no formato RFC 9457.
+- **Texto da fonte sem mudança, tratado à parte.** `city` e `district` saem exatamente como vêm na lista da Caixa; `city_label` e `district_label` são os nomes para mostrar (nome oficial do IBGE quando a cidade casa; senão, maiúsculas e minúsculas ajustadas); `city_ibge` é o código do município, o campo comum para juntar fontes. Os filtros `city` e `district` usam o texto da fonte.
 - Localização sempre com a precisão; `exact` só para `number`, `number_approx` e `street` (regra 8).
 - O mapa sai em **tiles vetoriais gerados pelo PostGIS** (`ST_AsMVT`): o app baixa só os tiles da tela, e o detalhe acompanha o zoom. Cada fonte de dados futura (outras fontes de imóveis, áreas de risco) vira uma camada do mesmo jeito. Com a base real, cada tile tem até uns 4 KB e sai em 1 a 30 ms, com `Cache-Control: public, max-age=300`. Como as rotas exigem o token de serviço, o navegador não chama a API direto: o servidor do app repassa os tiles.
 - `GET /listings` pagina por cursor opaco (chave da ordenação + `id`), nunca por deslocamento.

@@ -16,8 +16,9 @@ type Row struct {
 	ID               string
 	CaixaID          string
 	UF               string
-	City             string
-	District         string
+	City             string // como vem na lista da Caixa
+	District         string // como vem na lista da Caixa
+	CityIBGE         *int32 // código do município no IBGE; nulo se não casou
 	CityName         string // nome do município no IBGE; vazio se não casou
 	PriceCents       int64
 	AppraisalCents   int64

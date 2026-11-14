@@ -106,7 +106,7 @@ func (r *Reader) Search(ctx context.Context, f search.Filter, sort search.Sort, 
 	out := make([]search.Row, len(rows))
 	for i, row := range rows {
 		out[i] = search.Row{ID: row.ID.String(), CaixaID: row.CaixaID, UF: row.Uf, City: row.City,
-			District: row.District, CityName: row.CityName, PriceCents: row.PriceCents,
+			District: row.District, CityIBGE: row.CityIbge, CityName: row.CityName, PriceCents: row.PriceCents,
 			AppraisalCents: row.AppraisalCents, DiscountBP: row.DiscountBp, AcceptsFinancing: row.AcceptsFinancing,
 			PropertyType: row.PropertyType, AreaTotalDM2: row.AreaTotalDm2, AreaPrivateDM2: row.AreaPrivateDm2,
 			AreaLandDM2: row.AreaLandDm2, Bedrooms: row.Bedrooms, ParkingSpots: row.ParkingSpots,
@@ -125,7 +125,7 @@ func (r *Reader) Places(ctx context.Context, q string, limit int) ([]search.Plac
 	out := make([]search.PlaceRow, len(rows))
 	for i, row := range rows {
 		out[i] = search.PlaceRow{Kind: row.Kind, UF: row.Uf, City: row.City, District: row.District,
-			IBGEName: row.IbgeName, Listings: int(row.Listings), Similarity: row.Similarity}
+			CityIBGE: ibgeCode(row.CityIbge), IBGEName: row.IbgeName, Listings: int(row.Listings), Similarity: row.Similarity}
 	}
 	return out, nil
 }
@@ -143,4 +143,12 @@ func nonEmpty(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// ibgeCode: a consulta de lugares devolve 0 quando a cidade não casou com um município.
+func ibgeCode(code int32) *int32 {
+	if code == 0 {
+		return nil
+	}
+	return &code
 }

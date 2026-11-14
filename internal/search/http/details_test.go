@@ -25,7 +25,7 @@ func TestGetListing(t *testing.T) {
 	removed := time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)
 	total := int64(8000)
 	svc.EXPECT().Get(mock.Anything, "l1").Return(search.Detail{
-		Summary: search.Summary{Row: search.Row{ID: "l1", CaixaID: "844", UF: "RJ", PropertyType: "house", SaleMode: "online",
+		Summary: search.Summary{Row: search.Row{ID: "l1", CaixaID: "844", UF: "RJ", City: "ARARUAMA", District: "CENTRO", PropertyType: "house", SaleMode: "online",
 			AreaTotalDM2: &total, FirstSeenOn: removed}, CityLabel: "Araruama", DistrictLabel: "Centro"},
 		DetailFields: search.DetailFields{Address: "RUA A, N. 1", Status: search.StatusRemoved, RemovedOn: &removed, LastSeenOn: removed},
 	}, nil).Once()
@@ -36,7 +36,7 @@ func TestGetListing(t *testing.T) {
 	if err := json.Unmarshal(resp.Body.Bytes(), &body); err != nil || resp.Code != http.StatusOK {
 		t.Fatalf("%d %s", resp.Code, resp.Body.String())
 	}
-	if body.ID != "l1" || body.City != "Araruama" || body.Status != "removed" || *body.RemovedOn != "2026-11-07" ||
+	if body.ID != "l1" || body.City != "ARARUAMA" || body.CityLabel != "Araruama" || body.District != "CENTRO" || body.Status != "removed" || *body.RemovedOn != "2026-11-07" ||
 		*body.AreaTotalM2 != 80 || body.Address != "RUA A, N. 1" {
 		t.Errorf("detalhe = %+v", body)
 	}

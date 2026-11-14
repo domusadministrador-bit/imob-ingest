@@ -238,7 +238,19 @@
             "type": "string"
           },
           "city": {
-            "description": "Nome para mostrar",
+            "description": "Cidade exatamente como vem na lista da Caixa",
+            "type": "string"
+          },
+          "city_ibge": {
+            "description": "Código do município no IBGE; nulo quando a cidade da lista não casa com um município (por exemplo, um distrito)",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "city_label": {
+            "description": "Nome para mostrar: o nome oficial do IBGE quando a cidade casa; senão, o texto da lista com maiúsculas e minúsculas",
             "type": "string"
           },
           "discount_bp": {
@@ -247,7 +259,11 @@
             "type": "integer"
           },
           "district": {
-            "description": "Nome para mostrar",
+            "description": "Bairro exatamente como vem na lista da Caixa",
+            "type": "string"
+          },
+          "district_label": {
+            "description": "Nome para mostrar: o texto da lista com maiúsculas e minúsculas",
             "type": "string"
           },
           "first_seen_on": {
@@ -311,6 +327,9 @@
           "uf",
           "city",
           "district",
+          "city_ibge",
+          "city_label",
+          "district_label",
           "price_cents",
           "appraisal_cents",
           "discount_bp",
@@ -372,7 +391,19 @@
             "type": "string"
           },
           "city": {
-            "description": "Nome para mostrar",
+            "description": "Cidade exatamente como vem na lista da Caixa",
+            "type": "string"
+          },
+          "city_ibge": {
+            "description": "Código do município no IBGE; nulo quando a cidade da lista não casa com um município (por exemplo, um distrito)",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "city_label": {
+            "description": "Nome para mostrar: o nome oficial do IBGE quando a cidade casa; senão, o texto da lista com maiúsculas e minúsculas",
             "type": "string"
           },
           "description": {
@@ -384,7 +415,11 @@
             "type": "integer"
           },
           "district": {
-            "description": "Nome para mostrar",
+            "description": "Bairro exatamente como vem na lista da Caixa",
+            "type": "string"
+          },
+          "district_label": {
+            "description": "Nome para mostrar: o texto da lista com maiúsculas e minúsculas",
             "type": "string"
           },
           "first_seen_on": {
@@ -485,6 +520,9 @@
           "uf",
           "city",
           "district",
+          "city_ibge",
+          "city_label",
+          "district_label",
           "price_cents",
           "appraisal_cents",
           "discount_bp",
@@ -622,14 +660,22 @@
         "additionalProperties": false,
         "properties": {
           "city": {
-            "description": "Valor para o filtro city",
+            "description": "Cidade como vem na lista da Caixa; é o valor para o filtro city",
             "type": "string"
+          },
+          "city_ibge": {
+            "description": "Código do município no IBGE; nulo quando não casa",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "city_label": {
             "type": "string"
           },
           "district": {
-            "description": "Valor para o filtro district",
+            "description": "Bairro como vem na lista da Caixa; é o valor para o filtro district",
             "type": "string"
           },
           "kind": {
@@ -657,6 +703,7 @@
           "label",
           "uf",
           "city",
+          "city_ibge",
           "city_label",
           "listings"
         ],

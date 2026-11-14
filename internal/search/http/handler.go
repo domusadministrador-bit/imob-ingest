@@ -102,8 +102,11 @@ type Listing struct {
 	ID               string    `json:"id"`
 	CaixaID          string    `json:"caixa_id"`
 	UF               string    `json:"uf"`
-	City             string    `json:"city" doc:"Nome para mostrar"`
-	District         string    `json:"district" doc:"Nome para mostrar"`
+	City             string    `json:"city" doc:"Cidade exatamente como vem na lista da Caixa"`
+	District         string    `json:"district" doc:"Bairro exatamente como vem na lista da Caixa"`
+	CityIBGE         *int32    `json:"city_ibge" doc:"Código do município no IBGE; nulo quando a cidade da lista não casa com um município (por exemplo, um distrito)"`
+	CityLabel        string    `json:"city_label" doc:"Nome para mostrar: o nome oficial do IBGE quando a cidade casa; senão, o texto da lista com maiúsculas e minúsculas"`
+	DistrictLabel    string    `json:"district_label" doc:"Nome para mostrar: o texto da lista com maiúsculas e minúsculas"`
 	PriceCents       int64     `json:"price_cents"`
 	AppraisalCents   int64     `json:"appraisal_cents"`
 	DiscountBP       int32     `json:"discount_bp" doc:"Centésimos de ponto percentual: 6039 = 60,39%"`
@@ -137,9 +140,10 @@ type Place struct {
 	Kind      string `json:"kind" enum:"city,district"`
 	Label     string `json:"label" doc:"Nome para mostrar"`
 	UF        string `json:"uf"`
-	City      string `json:"city" doc:"Valor para o filtro city"`
+	City      string `json:"city" doc:"Cidade como vem na lista da Caixa; é o valor para o filtro city"`
+	CityIBGE  *int32 `json:"city_ibge" doc:"Código do município no IBGE; nulo quando não casa"`
 	CityLabel string `json:"city_label"`
-	District  string `json:"district,omitempty" doc:"Valor para o filtro district"`
+	District  string `json:"district,omitempty" doc:"Bairro como vem na lista da Caixa; é o valor para o filtro district"`
 	Listings  int    `json:"listings" doc:"Imóveis ativos"`
 }
 
@@ -194,14 +198,15 @@ func (h *Handler) places(ctx context.Context, in *placesInput) (*placesOutput, e
 	out := &placesOutput{}
 	out.Body.Places = make([]Place, len(places))
 	for i, p := range places {
-		out.Body.Places[i] = Place{Kind: p.Kind, Label: p.Label, UF: p.UF, City: p.City, CityLabel: p.CityLabel,
+		out.Body.Places[i] = Place{Kind: p.Kind, Label: p.Label, UF: p.UF, City: p.City, CityIBGE: p.CityIBGE, CityLabel: p.CityLabel,
 			District: p.District, Listings: p.Listings}
 	}
 	return out, nil
 }
 
 func toListing(s search.Summary) Listing {
-	l := Listing{ID: s.ID, CaixaID: s.CaixaID, UF: s.UF, City: s.CityLabel, District: s.DistrictLabel,
+	l := Listing{ID: s.ID, CaixaID: s.CaixaID, UF: s.UF, City: s.City, District: s.District, CityIBGE: s.CityIBGE,
+		CityLabel: s.CityLabel, DistrictLabel: s.DistrictLabel,
 		PriceCents: s.PriceCents, AppraisalCents: s.AppraisalCents, DiscountBP: s.DiscountBP,
 		AcceptsFinancing: s.AcceptsFinancing, PropertyType: s.PropertyType, SaleMode: s.SaleMode,
 		Bedrooms: s.Bedrooms, ParkingSpots: s.ParkingSpots, FirstSeenOn: s.FirstSeenOn.Format(time.DateOnly),

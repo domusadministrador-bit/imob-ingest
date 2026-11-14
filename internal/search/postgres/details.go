@@ -31,7 +31,7 @@ func (r *Reader) Listings(ctx context.Context, ids []string, recentSince time.Ti
 	for i, row := range rows {
 		out[i] = search.DetailRow{
 			Row: search.Row{ID: row.ID.String(), CaixaID: row.CaixaID, UF: row.Uf, City: row.City, District: row.District,
-				CityName: row.CityName, PriceCents: row.PriceCents, AppraisalCents: row.AppraisalCents,
+				CityIBGE: row.CityIbge, CityName: row.CityName, PriceCents: row.PriceCents, AppraisalCents: row.AppraisalCents,
 				DiscountBP: row.DiscountBp, AcceptsFinancing: row.AcceptsFinancing, PropertyType: row.PropertyType,
 				AreaTotalDM2: row.AreaTotalDm2, AreaPrivateDM2: row.AreaPrivateDm2, AreaLandDM2: row.AreaLandDm2,
 				Bedrooms: row.Bedrooms, ParkingSpots: row.ParkingSpots, SaleMode: row.SaleMode,
