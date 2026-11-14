@@ -1,7 +1,9 @@
 package search
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,6 +17,8 @@ type PlaceRow struct {
 	District string
 	IBGEName string
 	Listings int
+	// Similarity é a semelhança do nome com o texto buscado, de 0 a 1 (trigramas).
+	Similarity float64
 }
 
 // Place é uma sugestão da busca de cidade e bairro. City e District são os valores para
@@ -99,10 +103,11 @@ func (s *Service) Places(ctx context.Context, q string) ([]Place, error) {
 	if utf8.RuneCountInString(q) < 2 {
 		return nil, nil
 	}
-	rows, err := s.r.Places(ctx, q, 10)
+	rows, err := s.r.Places(ctx, q, placeCandidates)
 	if err != nil {
 		return nil, err
 	}
+	rows = rankPlaces(rows, maxPlaces)
 	places := make([]Place, len(rows))
 	for i, r := range rows {
 		cityLabel := DisplayCity(r.City, r.IBGEName)
@@ -113,4 +118,30 @@ func (s *Service) Places(ctx context.Context, q string) ([]Place, error) {
 		places[i] = Place{PlaceRow: r, Label: label, CityLabel: cityLabel}
 	}
 	return places, nil
+}
+
+const (
+	maxPlaces       = 10
+	placeCandidates = 30 // o banco devolve mais candidatos; a ordem final é a de rankPlaces
+	// cityBonus: com semelhança parecida, a cidade vem antes do bairro. Sem isso, "sao joze"
+	// trazia oito bairros "São João" antes da cidade de São José (SC), porque, por trigramas,
+	// "joao" fica um pouco mais perto de "joze" que "jose".
+	cityBonus = 0.1
+)
+
+// rankPlaces ordena as sugestões: semelhança (com o bônus de cidade), depois mais imóveis.
+func rankPlaces(rows []PlaceRow, limit int) []PlaceRow {
+	score := func(r PlaceRow) float64 {
+		if r.Kind == "city" {
+			return r.Similarity + cityBonus
+		}
+		return r.Similarity
+	}
+	slices.SortStableFunc(rows, func(a, b PlaceRow) int {
+		if c := cmp.Compare(score(b), score(a)); c != 0 {
+			return c
+		}
+		return cmp.Compare(b.Listings, a.Listings)
+	})
+	return rows[:min(limit, len(rows))]
 }

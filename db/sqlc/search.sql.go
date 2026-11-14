@@ -583,7 +583,8 @@ func (q *Queries) SearchDiscount(ctx context.Context, arg SearchDiscountParams) 
 }
 
 const searchPlaces = `-- name: SearchPlaces :many
-SELECT kind::text AS kind, uf, city, district, ibge_name::text AS ibge_name, listings::int AS listings
+SELECT kind::text AS kind, uf, city, district, ibge_name::text AS ibge_name, listings::int AS listings,
+       score::float8 AS similarity
 FROM (
     SELECT 'city' AS kind, l.uf, l.city, ''::text AS district, coalesce(max(c.name), '') AS ibge_name,
            count(*) AS listings, similarity(lower(immutable_unaccent(l.city)), lower(immutable_unaccent($1::text))) AS score
@@ -611,12 +612,13 @@ type SearchPlacesParams struct {
 }
 
 type SearchPlacesRow struct {
-	Kind     string
-	Uf       string
-	City     string
-	District string
-	IbgeName string
-	Listings int32
+	Kind       string
+	Uf         string
+	City       string
+	District   string
+	IbgeName   string
+	Listings   int32
+	Similarity float64
 }
 
 // Cidades e bairros com imóveis ativos, por trigramas sobre o texto sem acento e em
@@ -637,6 +639,7 @@ func (q *Queries) SearchPlaces(ctx context.Context, arg SearchPlacesParams) ([]S
 			&i.District,
 			&i.IbgeName,
 			&i.Listings,
+			&i.Similarity,
 		); err != nil {
 			return nil, err
 		}

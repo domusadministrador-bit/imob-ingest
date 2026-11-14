@@ -77,9 +77,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
    - `docker compose --profile geo up -d` e esperar a fila esvaziar em `/admin/geo`;
    - anotar aqui a parte com pino (número, número aproximado ou rua) no total e por UF. Abaixo de 70%, registrar o número real, ajustar a meta do PRD e seguir;
    - medir memória e tempo do lote (`docker stats` durante a passada) e investigar `contagem_cnefe` em prédios conhecidos (pontos em "A verificar").
-5. **Ajustes vistos no teste com dados reais** (decidir com o Vitor):
-   - busca de lugares: "sao joze" acha São José (SC) só em 9º, atrás de bairros "São João"; dar prioridade a cidades. Nomes entre parênteses no bairro ("SETOR MEIRELES (SANTA MARIA)") não são achados.
-6. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 3 (ficha) espera um plano aprovado pelo Vitor.
+5. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 3 (ficha) espera um plano aprovado pelo Vitor.
 
 ## Registro
 
@@ -98,6 +96,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 14/11/2026 | `contagem_cnefe` (`address_count`) com precisão de número: apartamentos têm mediana de 212 endereços no número (90% até 500); casas, 1. Ou seja, num prédio é o número de unidades cadastradas no endereço. Com precisão de bairro ou cidade, a contagem é da área, não serve para o prédio |
 | 14/11/2026 | API com a base real: lista em cerca de 20 ms; mapa com 23.738 pontos (17.128 pinos) em 100 ms e 6,6 MB sem compressão; mapa de uma UF em 15 ms |
 | 14/11/2026 | Mapa em tiles vetoriais do PostGIS (`/tiles/listings/{z}/{x}/{y}`), no lugar do GeoJSON de 6,6 MB; coluna `geom` com índice espacial (migração 000006). Com a base real: tiles de até 4 KB, 1 a 30 ms |
+| 14/11/2026 | Busca de lugares: com semelhança parecida, cidade vem antes de bairro (ordem decidida no domínio, `rankPlaces`). "sao joze" passou a trazer São José (SC) em 1º; "santa maria" traz as cidades do RS e do RN antes dos bairros. O texto da Caixa não foi alterado: nomes que vêm entre parênteses no bairro ("SETOR MEIRELES (SANTA MARIA)") continuam como estão |
 
 ## Decisões
 
@@ -146,6 +145,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 14/11/2026 | Sem coleta diária local: o agendamento fica só no servidor, pelo worker (`collect_daily`). Localmente, o coletor roda só à mão, para testes | Decisão do Vitor. Consequência aceita: o histórico de preços começa quando o servidor subir; dias antes disso não voltam |
 | 14/11/2026 | **Mapa em tiles vetoriais (Mapbox Vector Tile) gerados pelo PostGIS e servidos pela API em Go.** Abaixo do zoom 12, grupos numa grade; a partir do 12, imóveis um a um. Sai o `GET /listings/map` (GeoJSON) | Decisão do Vitor, sobre a recomendação: carregar conforme a tela e o zoom, e servir do mesmo jeito as próximas fontes de dados (outras fontes de imóveis, áreas de risco). PostGIS é o banco geográfico padrão; não precisa de outro. Substitui a decisão de 11/11 de servir o mapa montado na hora em GeoJSON e a de guardar só lat/lon |
 | 14/11/2026 | Lista com "carregar mais" (cursor), sem páginas numeradas nem total | Decisão do Vitor: listagem infinita |
+| 14/11/2026 | **Os dados da Caixa ficam como a Caixa publicou.** Nada é corrigido nem reescrito no banco; só se conserta o que é erro nosso (leitura, ordenação, regras). A formatação de nomes para mostrar (maiúsculas, nome do IBGE com acento) fica só na saída da API | Decisão do Vitor |
 | 14/11/2026 | Personas revistas: pessoa que compra para si e investidor que compra para clientes, com os imóveis de cada cliente separados. Detalhar depois, no app | Decisão do Vitor |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* **Etapa 4 começa** pelo login e pelos salvos, antes de as etapas anteriores fecharem | Pedido do Vitor: salvar imóveis, e só com conta ("o sistema só funciona as coisas logado"). O Dashboard fica para uma conversa futura |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* Row Level Security com `SET LOCAL ROLE imob_app` dentro das transações de organização, e não um usuário de banco separado para a aplicação | O usuário do Compose é superusuário (ignora RLS). Trocar de papel só nas operações de organização isola os dados sem mudar coleta, busca e River; o papel não tem senha nem login |

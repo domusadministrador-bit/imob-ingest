@@ -145,7 +145,7 @@ func TestSearchRejectsInvalidInput(t *testing.T) {
 
 func TestPlaces(t *testing.T) {
 	r := NewMockReader(t)
-	r.EXPECT().Places(mock.Anything, "santa maria", 10).Return([]PlaceRow{
+	r.EXPECT().Places(mock.Anything, "santa maria", placeCandidates).Return([]PlaceRow{
 		{Kind: "city", UF: "RS", City: "SANTA MARIA", IBGEName: "Santa Maria", Listings: 40},
 		{Kind: "city", UF: "DF", City: "SANTA MARIA", IBGEName: "Brasília", Listings: 12},
 		{Kind: "district", UF: "SP", City: "SAO PAULO", District: "VILA SANTA MARIA", IBGEName: "São Paulo", Listings: 3},
@@ -164,5 +164,29 @@ func TestPlaces(t *testing.T) {
 	}
 	if p, _ := svc.Places(context.Background(), "s"); p != nil {
 		t.Error("com uma letra só, não busca")
+	}
+}
+
+func TestRankPlacesPrefersCitiesOnNearTie(t *testing.T) {
+	// Semelhanças reais de "sao joze": bairros "São João" 0,545; cidade de São José 0,5.
+	rows := []PlaceRow{
+		{Kind: "district", District: "SAO JOAO", UF: "MG", Listings: 3, Similarity: 0.545},
+		{Kind: "district", District: "SAO JOAO", UF: "PA", Listings: 3, Similarity: 0.545},
+		{Kind: "city", City: "SAO JOSE", UF: "SC", Listings: 19, Similarity: 0.5},
+		{Kind: "district", District: "SAO JOSE", UF: "RS", Listings: 9, Similarity: 0.5},
+		{Kind: "city", City: "SAO JOSE DO RIO PRETO", UF: "SP", Listings: 146, Similarity: 0.27},
+	}
+	got := rankPlaces(rows, 3)
+	if len(got) != 3 || got[0].City != "SAO JOSE" || got[0].Kind != "city" {
+		t.Fatalf("primeiro = %+v, esperado a cidade de São José", got)
+	}
+	// Bairro muito mais parecido continua na frente da cidade pouco parecida.
+	if got[1].Kind != "district" || got[2].Kind != "district" {
+		t.Errorf("ordem = %+v", got)
+	}
+	// Empate exato: mais imóveis primeiro.
+	tie := rankPlaces([]PlaceRow{{Kind: "district", Listings: 1, Similarity: 1}, {Kind: "district", Listings: 30, Similarity: 1}}, 2)
+	if tie[0].Listings != 30 {
+		t.Errorf("desempate por imóveis = %+v", tie)
 	}
 }

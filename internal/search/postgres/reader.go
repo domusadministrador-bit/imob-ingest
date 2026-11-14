@@ -125,7 +125,7 @@ func (r *Reader) Places(ctx context.Context, q string, limit int) ([]search.Plac
 	out := make([]search.PlaceRow, len(rows))
 	for i, row := range rows {
 		out[i] = search.PlaceRow{Kind: row.Kind, UF: row.Uf, City: row.City, District: row.District,
-			IBGEName: row.IbgeName, Listings: int(row.Listings)}
+			IBGEName: row.IbgeName, Listings: int(row.Listings), Similarity: row.Similarity}
 	}
 	return out, nil
 }

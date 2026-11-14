@@ -89,7 +89,8 @@ LIMIT sqlc.arg(page_size);
 -- Cidades e bairros com imóveis ativos, por trigramas sobre o texto sem acento e em
 -- minúsculas. "sao joze" acha São José.
 -- name: SearchPlaces :many
-SELECT kind::text AS kind, uf, city, district, ibge_name::text AS ibge_name, listings::int AS listings
+SELECT kind::text AS kind, uf, city, district, ibge_name::text AS ibge_name, listings::int AS listings,
+       score::float8 AS similarity
 FROM (
     SELECT 'city' AS kind, l.uf, l.city, ''::text AS district, coalesce(max(c.name), '') AS ibge_name,
            count(*) AS listings, similarity(lower(immutable_unaccent(l.city)), lower(immutable_unaccent(sqlc.arg(q)::text))) AS score
