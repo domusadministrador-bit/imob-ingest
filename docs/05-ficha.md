@@ -217,7 +217,7 @@ O usuário informa um valor num imóvel salvo. A tarefa `notify_changes` cria o 
 
 ### 6.2 Teste automático
 
-Um teste falha se algum destes termos aparecer em `/rules/texts.yaml` ou nos textos da SPA, sem distinção de maiúsculas e acentos:
+Um teste falha se algum destes termos aparecer em `/rules/texts.yaml` ou nos textos que a API e as páginas deste serviço entregam (as telas do app têm teste próprio), sem distinção de maiúsculas e acentos:
 
 `imóvel seguro`, `sem risco`, `sem riscos`, `aprovado`, `recomendamos`, `vale a pena`, `oportunidade imperdível`, `compre agora`, `foi vendido`, `vendidos`, `garantimos`, `garantido`, `certificado`, `score`, `laudo`, `valor de mercado`, `parecer`, `consultoria`, `bairro perigoso`.
 

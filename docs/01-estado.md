@@ -44,7 +44,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
   - mapa: `GET /api/v1/tiles/listings/{z}/{x}/{y}`, tiles vetoriais gerados pelo PostGIS (grupos de longe, imóveis de perto), até uns 4 KB e 1 a 30 ms por tile com a base real;
   - para o app: `GET /api/v1/listings/{id}` e `GET /api/v1/listings/batch?ids=` (qualquer situação na lista, até 100 por vez), `GET /api/v1/listings/{id}/history` e o feed `GET /api/v1/events?cursor=`.
 - **API:** as rotas acima, mais `GET /api/v1/health`, `/healthz`, `/readyz`, `/robo` e o admin (`/admin`, `/admin/geo`). Só leitura. Contrato OpenAPI 3.1 em `api/openapi.json`, gerado por `make openapi`; o app gera o cliente a partir dele.
-- **Worker:** River com a tarefa de exemplo `heartbeat`, a `geo_sync` e, quando ligada, a coleta diária.
+- **Worker:** River com o sinal de vida `heartbeat` (confere a saúde a cada 5 minutos), a `geo_sync` e, quando ligada, a coleta diária.
 - **Docker Compose:** `docker compose up` sobe `db`, `migrate`, `api`, `worker` e `mailpit`; o `probe` e o `geocoder` ficam em perfis à parte. Conferido num clone limpo, sem `.env`, com `make smoke`.
 - **Testes:** `make ci` roda gofmt, go vet, a conferência do código gerado e os testes Go (com Postgres real em contêiner e o teste de arquitetura). Sem Node: não há front aqui.
 - Integração contínua em `.github/workflows/ci.yml`: só manual (aba Actions → ci → Run workflow), para não gastar minutos do GitHub Actions. No dia a dia, `make ci` local.

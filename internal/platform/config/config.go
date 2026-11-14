@@ -42,7 +42,7 @@ type Config struct {
 	// ProbeSourceIP é o IP de origem do servidor candidato, informado pelo operador.
 	ProbeSourceIP string
 
-	// HeartbeatEvery é o intervalo da tarefa de exemplo do worker.
+	// HeartbeatEvery é o intervalo do sinal de vida do worker (tarefa heartbeat).
 	HeartbeatEvery time.Duration
 
 	// DataDir é a pasta dos arquivos brutos da lista (dados/bruto). Nunca é apagada.

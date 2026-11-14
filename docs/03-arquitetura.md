@@ -82,17 +82,17 @@ O resto do sistema não muda, porque só conhece a tabela `geocode_jobs`.
                               postgres/, files/ (dados/bruto), jobs/ (River), http/ (página /admin)
 /internal/geo/                normalização de endereço, tarefas de localização, precisão, /admin/geo
 /internal/search/             API de leitura: filtros, mapa, lugares
-/internal/layers/             camadas oficiais de risco: carga e cruzamento (Etapa 3)
-/internal/building/           Radar do Prédio (Etapa 3)
-/internal/clock/              Relógio da Caixa: sobrevivência, preço de saída, ondas (Etapa 5)
-/internal/sheet/              ficha: regras, custo total, resumo (Etapa 3)
+/internal/layers/             (planejado, Etapa 3) camadas oficiais de risco: carga e cruzamento
+/internal/building/           (planejado, Etapa 3) Radar do Prédio
+/internal/clock/              (planejado, Etapa 5) Relógio da Caixa: sobrevivência, preço de saída, ondas
+/internal/sheet/              (planejado, Etapa 3) ficha: regras, custo total, resumo
 /api/openapi.json             contrato da API, gerado por `make openapi`
 /db/migration/                golang-migrate: NNNNNN_nome.up.sql e .down.sql
 /db/query/                    consultas SQL do sqlc
 /db/sqlc/                     código gerado pelo sqlc (um pacote só, com a interface Querier)
-/rules/                       regras e textos em YAML, versionados
+/rules/                       (planejado, Etapa 3) regras e textos em YAML, versionados
 /workers-py/geocode/          contêiner Python
-/deploy/                      compose.yaml, Caddyfile, backup
+/deploy/                      compose.yaml, compose.server.yaml, Dockerfile, smoke.sh (Caddyfile e backup na Etapa 6)
 /dados/bruto/                 arquivos baixados pelo coletor (fora do controle de versão)
 /docs/
 ```

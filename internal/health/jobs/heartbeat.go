@@ -1,4 +1,4 @@
-// Package healthjobs é a tarefa de exemplo do worker: confere periodicamente que o
+// Package healthjobs é o sinal de vida do worker: confere periodicamente que o
 // sistema está de pé. Só converte: chama health.Service.Check e registra o resultado.
 package healthjobs
 
