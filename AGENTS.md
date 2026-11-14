@@ -1,8 +1,8 @@
 # AGENTS.md — guia para a IA que vai desenvolver este projeto
 
-Você vai construir o **Imob** (nome provisório): uma plataforma web que mostra os imóveis à venda pela Caixa Econômica Federal e revela, para cada um, oportunidades e problemas que o anúncio não mostra.
+O **Imob** (nome provisório) é uma plataforma que mostra os imóveis à venda pela Caixa Econômica Federal e revela, para cada um, oportunidades e problemas que o anúncio não mostra. A plataforma só informa. Não vende, não intermedeia e não dá lances.
 
-A plataforma só informa. Não vende, não intermedeia e não dá lances.
+**Este repositório é o serviço de dados do Imob:** coleta e processa fontes públicas (hoje, a lista de imóveis da Caixa; outras fontes virão) e serve os dados por uma API de leitura. O app (telas, contas, clientes, imóveis salvos, avisos) é outro projeto, em TypeScript com Better Auth, que consome esta API e tem banco próprio. Aqui não entra interface de usuário nem dado de usuário.
 
 Este arquivo é o ponto de entrada. Leia-o inteiro antes de escrever código.
 
@@ -11,7 +11,7 @@ Este arquivo é o ponto de entrada. Leia-o inteiro antes de escrever código.
 | Ordem | Arquivo | Para quê |
 | --- | --- | --- |
 | 1 | `docs/01-estado.md` | **Onde o projeto está e qual é o próximo passo** |
-| 2 | `docs/02-prd.md` | O que é o produto |
+| 2 | `docs/02-prd.md` | O que é o produto (contexto; as telas e as contas são do app) |
 | 3 | `docs/03-arquitetura.md` | Stack, estrutura, modelo de dados, API |
 | 4 | `docs/04-dados-caixa.md` | Formato real da lista da Caixa, regras de coleta, fontes públicas |
 | 5 | `docs/05-ficha.md` | Regras da ficha, custo total, Radar, Relógio, linguagem |
@@ -27,14 +27,14 @@ Se uma tarefa só puder ser feita violando uma destas regras, pare e avise o hum
 2. **Nunca contornar proteção.** Proibido: rotacionar IPs ou user-agents, usar proxies, simular navegador, resolver CAPTCHA, usar runners do GitHub como coletor.
 3. **Só a lista por UF.** O MVP não coleta página de imóvel, matrícula, edital nem foto da Caixa.
 4. **Nunca apagar os arquivos de `dados/bruto/`.** São a matéria-prima do histórico e não podem ser baixados de novo.
-5. **Nenhum resultado significa "seguro".** Não existe semáforo verde, selo de aprovado nem nota de 0 a 100.
-6. **Descrever, não aconselhar.** Nunca "compre", "espere", "boa oportunidade". Sempre "saiu da lista", nunca "foi vendido".
+5. **Nenhum resultado significa "seguro".** Não existe semáforo verde, selo de aprovado nem nota de 0 a 100, nem nos dados que a API entrega.
+6. **Descrever, não aconselhar.** Nunca "compre", "espere", "boa oportunidade". Sempre "saiu da lista", nunca "foi vendido". Vale para os textos que a API e as páginas deste serviço entregam.
 7. **Só fato oficial, com fonte, ano e link.** Nenhuma nota própria sobre bairro, vizinhança ou prédio. Sem dados de criminalidade e sem classificação de favela.
-8. **Precisão declarada.** Localização imprecisa aparece como área, nunca como pino exato. Com precisão insuficiente, os fatos sobre o ponto não são avaliados.
+8. **Precisão declarada.** Toda localização sai na API com a precisão; imprecisa nunca é marcada como exata. Com precisão insuficiente, os fatos sobre o ponto não são avaliados.
 9. **"Sem mapeamento" não é "sem risco".** Onde a fonte não cobre, a ficha diz isso.
 10. **Toda informação exibida tem fonte e data.**
 11. **Sem IA no MVP.** Nenhuma chamada a modelo de linguagem, nenhum serviço pago por uso.
-12. **Dois tipos de cliente, um modelo só.** Pessoa e imobiliária são organizações (`personal` e `agency`). Dados de cada organização isolados, com teste automático em toda rota.
+12. **Dado de usuário não entra aqui.** Contas, clientes e imóveis salvos ficam no banco do app (`imob_app`), em outro projeto. Este serviço só tem dados públicos e o que deriva deles.
 
 O vocabulário permitido e a lista de termos proibidos estão em `docs/05-ficha.md`, seção 6.
 
@@ -42,18 +42,14 @@ O vocabulário permitido e a lista de termos proibidos estão em `docs/05-ficha.
 
 | Camada | Escolha |
 | --- | --- |
-| Backend | Go, monólito modular, um binário com os subcomandos `api`, `worker`, `probe`, `import`, `openapi` |
-| HTTP e contrato | `net/http` + huma v2 gerando OpenAPI 3.1 |
-| Banco | PostgreSQL com PostGIS, `pg_trgm` e `unaccent` |
+| Linguagem | Go, monólito modular, um binário com os subcomandos `api`, `worker`, `probe`, `import`, `openapi` |
+| HTTP e contrato | `net/http` + huma v2 gerando OpenAPI 3.1 (`api/openapi.json`); só leitura |
+| Banco | PostgreSQL com PostGIS, `pg_trgm` e `unaccent`. Banco de ingestão deste serviço; o banco do app (`imob_app`) fica no mesmo servidor, com outro usuário, e este serviço não o acessa |
 | Acesso a dados | pgx v5 + sqlc; migrações com golang-migrate (`NNNNNN_nome.up.sql` e `.down.sql` em `db/migration`, pelo Makefile e pelo serviço `migrate` do Compose) |
 | Mocks | mockery v3, configurado em `.mockery.yml`. Gerados por `make generate`, nunca escritos à mão |
 | Comandos | `Makefile` na raiz. Tudo que se roda no projeto tem um alvo |
 | Fila | River, no próprio Postgres |
-| Login | Código por e-mail + Google; sessões com `alexedwards/scs` |
-| Frontend | Vite + React + TypeScript; TanStack Router e Query; Tailwind + shadcn/ui |
-| Mapa | MapLibre GL JS |
 | Localização | `geocodebr` num contêiner Python de lote, comunicando só por tabela |
-| Vista da rua | Google Maps Embed |
 | Infra | Docker Compose; Caddy; uma VPS |
 
 **Versões:** não fixe versões de memória. Ao instalar, consulte a versão estável atual e registre em `docs/01-estado.md`.
@@ -103,15 +99,6 @@ A regra central: **as dependências apontam para dentro.** Regra de negócio nã
 - **Adaptadores:** integração com Postgres real (`testcontainers-go`) ou servidor HTTP de teste.
 - **Teste de arquitetura:** um teste que falha se um arquivo de domínio ou de caso de uso importar `pgx`, `net/http`, `huma` ou `river`, ou se um módulo importar outro.
 
-### Frontend
-
-- `web/src/features/<assunto>/` reúne telas, componentes, hooks e tipos daquele assunto.
-- Componente não chama `fetch`. Dados vêm de hooks (TanStack Query) sobre o cliente gerado do OpenAPI.
-- Filtros e posição do mapa vivem na URL, não em estado solto.
-- Componentes de apresentação recebem tudo por propriedade e não acessam dados.
-- `components/ui` só tem componente genérico.
-- Regra de negócio não mora no front: pontos de atenção, textos e valores padrão vêm prontos da API. O front soma e formata.
-
 ### Código que já existe
 
 Separado na Etapa 1. `internal/caixa` é domínio puro: UFs, endereço da lista, validação, detecção de bloqueio e `Classify`. A requisição fica em `internal/caixa/http`. O `Collector` do coletor mínimo mora em `cmd/coletor`, até o worker assumir a coleta no servidor. O leitor completo da lista (`ParseList`) é do domínio de `internal/catalog`, o único que o usa.
@@ -128,11 +115,10 @@ Separado na Etapa 1. `internal/caixa` é domínio puro: UFs, endereço da lista,
 ### Definição de pronto
 
 - o teste automatizado correspondente existe e passa;
-- `gofmt`, `go vet` e `tsc` passam;
-- as rotas novas aparecem no OpenAPI e o cliente TypeScript foi regenerado;
-- rotas de organização novas entraram no teste de isolamento;
+- `gofmt` e `go vet` passam;
+- as rotas novas aparecem no OpenAPI (`make openapi` atualiza `api/openapi.json`);
 - o teste de arquitetura passa;
-- os textos de tela passam no teste de termos proibidos;
+- os textos que a API e as páginas entregam passam no teste de termos proibidos;
 - o que mudou no banco tem migração de ida e de volta.
 
 ### Quando parar e perguntar ao humano
@@ -147,16 +133,16 @@ Separado na Etapa 1. `internal/caixa` é domínio puro: UFs, endereço da lista,
 
 ```
 docker compose up                    sobe tudo: db, migrate, api, worker, mailpit
+                                     API em http://localhost:8080/api/v1 (documentação em /api/v1/docs)
 make ci                              o que a integração contínua roda
 make test                            testes Go (os de integração precisam de Docker)
 make test-short                      só os testes unitários
-make generate                        sqlc, mocks, OpenAPI e cliente TypeScript
+make generate                        sqlc, mocks e OpenAPI (api/openapi.json)
 make postgres                        sobe só o banco, em localhost:54320
 make migrateup | migratedown1        aplica | desfaz migrações (golang-migrate, DB_URL)
 make new_migration name=descricao    cria db/migration/NNNNNN_descricao.up.sql e .down.sql
 make server                          roda a API fora do Docker
-make web-dev                         SPA em http://localhost:5173, com proxy para a API
-make build                           bin/app com a SPA embutida
+make build                           compila bin/app
 make smoke                           sobe o Compose e confere as rotas
 make import                          aplica ao catálogo os arquivos de dados/bruto/ (DATA_DIR)
 make coletor                         compila bin/coletor
@@ -168,7 +154,5 @@ BOT_CONTACT=SEU_EMAIL bin/coletor    baixa a lista das 27 UFs para dados/bruto/ 
 Nenhum alvo faz requisição à Caixa. Rodar o coletor e o probe contra o site real são tarefas humanas. A coleta pelo worker só liga no servidor, com `deploy/compose.server.yaml`; no `docker compose up` de desenvolvimento ela fica fixa em desligada.
 
 O admin fica em `/admin` (coleta) e `/admin/geo` (qualidade da localização), com a senha de `ADMIN_PASSWORD`.
-
-Para entrar na SPA durante o desenvolvimento, peça o código em `/entrar` e leia o e-mail no Mailpit, em http://localhost:8025. Fora do Docker e sem `SMTP_ADDR`, o código aparece no log da API.
 
 O coletor sai com código 2 quando detecta bloqueio e fica suspenso por 24 horas. Não remova o arquivo de suspensão para forçar uma nova tentativa.

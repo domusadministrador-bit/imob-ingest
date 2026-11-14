@@ -1,8 +1,10 @@
 # Imob (nome provisório)
 
-Plataforma web que mostra os imóveis à venda pela Caixa Econômica Federal e revela, para cada um, oportunidades e problemas que o anúncio não mostra: onde fica de verdade, o que os mapas oficiais dizem do ponto, quantos imóveis da Caixa há no mesmo prédio, como o preço se comportou e quanto custa no fim.
+Plataforma que mostra os imóveis à venda pela Caixa Econômica Federal e revela, para cada um, oportunidades e problemas que o anúncio não mostra: onde fica de verdade, o que os mapas oficiais dizem do ponto, quantos imóveis da Caixa há no mesmo prédio, como o preço se comportou e quanto custa no fim.
 
 A plataforma só informa. Não vende, não intermedeia e não tem vínculo com a Caixa.
+
+**Este repositório é o serviço de dados:** coleta e processa fontes públicas (hoje, a lista da Caixa) e serve os dados por uma API de leitura. O app (telas, contas, clientes, salvos) é outro projeto, que consome esta API.
 
 Projeto de Vitor e Samuel.
 
@@ -12,13 +14,15 @@ Veja [`docs/01-estado.md`](docs/01-estado.md).
 
 ## Começar
 
-Precisa de Go, Docker e Node.
+Precisa de Go e Docker.
 
 ```
 docker compose up        sobe banco, migrações, API, worker e Mailpit
-                         a interface e a API ficam em http://localhost:8080
-make ci                  testes, formatação e build do front
+                         a API fica em http://localhost:8080/api/v1 (documentação em /api/v1/docs)
+make ci                  formatação, código gerado e testes
 ```
+
+O contrato da API está em [`api/openapi.json`](api/openapi.json).
 
 Os demais comandos estão no `Makefile` e resumidos em [`AGENTS.md`](AGENTS.md), seção 7.
 

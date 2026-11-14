@@ -4,6 +4,8 @@
 
 Plano de execução. Trabalhe na ordem. Uma etapa só começa quando a anterior passou nos critérios de aceite. O andamento fica registrado em [01-estado.md](01-estado.md).
 
+**Divisão (14/11/2026):** este repositório é o serviço de dados (coleta, processamento e API de leitura). Telas, contas, salvos, avisos e compartilhamento são do app, em outro projeto. Nas etapas abaixo, as tarefas marcadas **(app)** não são deste repositório; ficam aqui só como referência do produto.
+
 | Etapa | Entrega | Estimativa |
 | --- | --- | --- |
 | 0 | Coletor rodando todo dia; teste de viabilidade; fundação | 1 semana + 7 dias de teste |
@@ -37,7 +39,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 4. `cmd/app` com os subcomandos `api`, `worker`, `probe`. Migrações pelo golang-migrate (Makefile e serviço `migrate` do Compose). Configuração por ambiente, `slog` em JSON, `/healthz` e `/readyz`.
 5. Primeira migração: extensões `postgis`, `pg_trgm`, `unaccent`; função imutável que embrulha `unaccent`; tabelas `collection_runs`, `source_files`, `probe_requests`.
 6. River configurado com uma tarefa de exemplo.
-7. SPA Vite mínima: uma rota, cliente gerado do OpenAPI, proxy de `/api` no desenvolvimento, build embutido no binário.
+7. ~~SPA Vite mínima~~ **(app)**: feita aqui e removida em 14/11/2026; a interface é do app.
 8. `app probe` conforme a seção 5 de `04-dados-caixa.md`, reaproveitando `internal/caixa`.
 9. Página estática `/robo`, explicando o robô e o contato.
 10. **(humana)** Escolher o servidor candidato e rodar o teste de 7 dias nele.
@@ -45,7 +47,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 ### Critérios de aceite
 
 - Há arquivos das 27 UFs guardados em pelo menos 5 dias diferentes.
-- `docker compose up` num computador limpo sobe tudo e a SPA mostra a resposta de `/api/v1/health`.
+- `docker compose up` num computador limpo sobe tudo e `/api/v1/health` responde.
 - O relatório do teste de viabilidade está em `01-estado.md`, com a decisão sobre o servidor.
 
 ---
@@ -91,7 +93,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 7. `GET /listings` com filtros, ordenação (mais recente, menor preço, maior desconto) e paginação por cursor.
 8. `GET /listings/map`: GeoJSON enxuto, servido com cache. *(Feito sem a tarefa `map_snapshot`: montado na hora em cerca de 70 ms, com `Cache-Control` e `ETag`.)*
 9. `GET /places?q=`: cidades e bairros por trigramas sobre texto sem acento. Testes obrigatórios: "sao joze" encontra São José; "santa maria" devolve as opções de RS e DF.
-10. SPA: busca com chips de filtro, lista e mapa sincronizados, estado na URL, agrupamento de pontos, "buscar nesta área", área aproximada como círculo. Celular: lista com botão flutuante de mapa.
+10. **(app)** SPA: busca com chips de filtro, lista e mapa sincronizados, estado na URL, agrupamento de pontos, "buscar nesta área", área aproximada como círculo. Celular: lista com botão flutuante de mapa.
 11. Card do imóvel e rodapé com a data da lista e a atribuição à Caixa.
 
 ### Critérios de aceite
@@ -121,7 +123,7 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 10. Resumo em uma frase e "o que fazer agora".
 11. `sheet_build`, disparada após comparação, localização, camadas ou mudança de regras. Reconstruir a base inteira precisa caber em poucos minutos.
 12. `GET /listings/{id}`, `/history` e `/sheet`.
-13. SPA: ficha na ordem do PRD. Vista da rua embutida, com a data da imagem consultada no navegador; sem chave, só o link.
+13. **(app)** SPA: ficha na ordem do PRD. Vista da rua embutida, com a data da imagem consultada no navegador; sem chave, só o link.
 14. Cards da busca com a contagem de pontos de atenção; filtro por pontos de atenção.
 15. Teste que varre os textos em busca dos termos proibidos da seção 6.2 de `05-ficha.md`.
 16. **(humana)** Criar a chave do Google Maps, restrita ao domínio. Levantar ITBI e custas das cidades com mais imóveis.
@@ -138,13 +140,15 @@ Total estimado: 11 a 14 semanas para 1 a 2 pessoas com agentes de código.
 
 ---
 
-## Etapa 4 — Contas, salvos, alertas, compartilhamento
+## Etapa 4 — Contas, salvos, alertas, compartilhamento **(app)**
+
+Etapa inteira do app, em outro projeto (TypeScript, Better Auth, banco `imob_app`). Deste serviço, ela só precisa da API: `GET /listings/{id}`, consulta por lista de IDs e o feed `GET /events?since=` para os avisos. As personas mudaram (14/11/2026): pessoa que compra para si e investidor que compra para clientes, com os imóveis de cada cliente separados; o app detalha isso.
 
 **Objetivo:** os dois tipos de cliente (pessoa e imobiliária) criam conta, acompanham imóveis e voltam por causa dos avisos.
 
 O tenant é a organização. Todo cadastro cria uma organização pessoal de um membro. Uma imobiliária é uma organização de equipe. Não há dois modelos de dados.
 
-**Já feito (antecipado na Etapa 2, a pedido do Vitor):** parte das tarefas 1 a 5 e 12. Login por código, organização pessoal no primeiro acesso, sessão, Row Level Security em `saved_listings`, teste de isolamento e salvar, remover e listar imóveis, com as telas de entrar e de salvos. Faltam: Google, imobiliária, convites e papéis, troca de organização, status, preço-alvo, responsável e notas dos salvos, e as tarefas 6 a 11.
+Uma primeira versão de login por código e imóveis salvos chegou a ser feita aqui (11/11/2026) e foi removida em 14/11/2026, quando o app passou para outro projeto.
 
 ### Tarefas
 
@@ -188,7 +192,7 @@ O tenant é a organização. Todo cadastro cria uma organização pessoal de um 
 3. Testes com dados sintéticos de resultado conhecido, incluindo: imóveis da carga inicial fora do tempo de espera; imóvel que volta à lista; grupo abaixo do mínimo.
 4. Tarefa `clock_build` diária.
 5. `GET /listings/{id}/clock` e `GET /price-waves`.
-6. SPA: bloco do Relógio na ficha, com o estado "coletando desde dd/mm" quando faltam dados.
+6. **(app)** SPA: bloco do Relógio na ficha, com o estado "coletando desde dd/mm" quando faltam dados.
 7. Textos do Relógio em `/rules/texts.yaml`, no vocabulário permitido.
 
 ### Critérios de aceite
@@ -208,7 +212,7 @@ O tenant é a organização. Todo cadastro cria uma organização pessoal de um 
 2. Textos-modelo saem de `rascunho` depois da revisão.
 3. Limite de requisições por IP nas rotas públicas; paginação limitada.
 4. `backup` diário (banco e `dados/bruto/`) e `restore_check` semanal.
-5. Sentry no Go e na SPA; alertas de coleta e de fila parada.
+5. Sentry no Go (a SPA é do app); alertas de coleta e de fila parada.
 6. Botões "Plano Pro" e "Ler matrícula com IA", registrando em `intents`.
 7. Exclusão de conta pelo admin.
 8. Landing page estática com a proposta de valor e uma ficha de exemplo.

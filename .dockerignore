@@ -6,6 +6,4 @@ dados/
 
 .git/
 bin/
-web/node_modules/
-internal/platform/webui/dist/
 Claude outputs/

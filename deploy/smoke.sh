@@ -23,7 +23,6 @@ check "sonda de prontidão"   "$api/readyz"         "ok"
 check "API /api/v1/health"   "$api/api/v1/health"  '"database":"ok"'
 check "API /api/v1/listings" "$api/api/v1/listings" '"items"'
 check "API do mapa"          "$api/api/v1/listings/map" '"FeatureCollection"'
-check "SPA"                  "$api/"               'id="root"'
 check "página /robo"         "$api/robo"           "ImobBot"
 check "Mailpit"              "$mailpit/"           "Mailpit"
 

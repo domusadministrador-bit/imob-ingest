@@ -1,5 +1,7 @@
 # PRD do MVP — Imob
 
+> **Divisão do projeto (14/11/2026):** as telas, contas, imóveis salvos e avisos descritos aqui são do app, em outro projeto. Este repositório é o serviço de dados: coleta, processamento e a API que o app consome.
+
 10/11/2026 · Vitor e Samuel · versão final
 
 Este documento descreve só o MVP. O que não está aqui não faz parte dele.

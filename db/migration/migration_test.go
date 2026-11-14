@@ -10,8 +10,7 @@ import (
 )
 
 var initTables = []string{"collection_runs", "source_files", "probe_requests", "river_job", "river_leader", "river_queue",
-	"cities", "listings", "listing_history", "listing_events", "geocode_jobs",
-	"users", "login_codes", "orgs", "memberships", "saved_listings", "sessions"}
+	"cities", "listings", "listing_history", "listing_events", "geocode_jobs"}
 
 // Ida, volta e ida de novo de todas as migrações, num banco vazio.
 func TestMigrationsUpDownUp(t *testing.T) {

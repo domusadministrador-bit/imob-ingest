@@ -1,5 +1,7 @@
 # A ficha do imóvel: regras e cálculos
 
+> **Divisão do projeto (14/11/2026):** as regras, os cálculos e os textos da ficha são deste serviço e saem prontos pela API; a tela que os mostra é do app.
+
 10/11/2026
 
 Especifica o conteúdo da ficha: pontos de atenção, custo total, Radar do Prédio, Relógio da Caixa e a linguagem permitida.

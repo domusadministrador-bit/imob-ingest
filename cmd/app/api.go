@@ -27,7 +27,7 @@ import (
 func apiCommand() command {
 	return command{
 		name:    "api",
-		summary: "servidor HTTP: API em /api/v1, sondas, página /robo e SPA",
+		summary: "servidor HTTP: API de dados em /api/v1, sondas, página /robo e admin",
 		run:     runAPI,
 	}
 }
@@ -50,10 +50,6 @@ func runAPI(ctx context.Context, e env, _ []string) int {
 		search: search.NewService(searchpg.NewReader(pool)),
 		admin:  admin,
 		geo:    geohttp.New(e.cfg.AdminPassword, geo.NewAdmin(geopg.NewRepository(pool)), e.log),
-
-		accounts: newAccounts(e, pool),
-		saved:    newSaved(pool),
-		sessions: newSessions(e.cfg, pool),
 	}
 	handler, _ := newRouter(e.cfg, e.log, svc)
 

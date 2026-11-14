@@ -30,7 +30,3 @@ packages:
   imob/internal/geo/http: {}
   imob/internal/search: {}
   imob/internal/search/http: {}
-  imob/internal/accounts: {}
-  imob/internal/accounts/http: {}
-  imob/internal/saved: {}
-  imob/internal/saved/http: {}
