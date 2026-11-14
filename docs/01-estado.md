@@ -10,9 +10,9 @@
 
 | Etapa | Entrega | Status |
 | --- | --- | --- |
-| 0 | Coletor, viabilidade, fundação | **Código pronto; aguardando a primeira coleta real (H1) e o teste de 7 dias no servidor (H2)** |
-| 1 | Catálogo | **Código pronto; faltam os critérios que dependem de H1 (conferência dos 2%) e de H2 (7 dias de coleta no servidor)** |
-| 2 | Local e busca | **Código pronto** do lado dos dados (localização e API; as telas passaram para o app). Faltam a taxa de 70% com pino e as medições, que dependem dos arquivos de H1 |
+| 0 | Coletor, viabilidade, fundação | **Código pronto; primeira coleta real feita (14/11/2026, 27 UFs, sem bloqueio). Falta o teste de 7 dias no servidor (H2)** |
+| 1 | Catálogo | **Código pronto; ativos = soma das listas (0% de diferença na carga de 14/11). Falta o critério de 7 dias de coleta no servidor (depois de H2)** |
+| 2 | Local e busca | **Critérios do lado dos dados atendidos:** 72,1% dos imóveis com pino (meta 70%), lista em cerca de 20 ms com a base real. As telas passaram para o app |
 | 3 | Ficha | Não iniciada |
 | 4 | Contas, salvos, alertas, compartilhamento | **Do app** (outro projeto). Daqui, só a API que o app usa: detalhe, consulta por IDs e feed de eventos |
 | 5 | Relógio da Caixa | Não iniciada |
@@ -50,7 +50,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 
 ## Próximo passo
 
-1. **(humana) H1:** rodar o coletor **uma vez**, no terminal, para testar a ingestão com dados reais. Não há agendamento local: a coleta diária fica só no servidor, feita pelo worker (`collect_daily`, 04:30), sem cron do sistema.
+1. **H1 feito em 14/11/2026** (ver Registro). Para repetir o teste local: rodar o coletor **uma vez**, no terminal. Não há agendamento local: a coleta diária fica só no servidor, feita pelo worker (`collect_daily`, 04:30), sem cron do sistema.
 
    ```
    make coletor
@@ -76,7 +76,9 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
    - `docker compose --profile geo up -d` e esperar a fila esvaziar em `/admin/geo`;
    - anotar aqui a parte com pino (número, número aproximado ou rua) no total e por UF. Abaixo de 70%, registrar o número real, ajustar a meta do PRD e seguir;
    - medir memória e tempo do lote (`docker stats` durante a passada) e investigar `contagem_cnefe` em prédios conhecidos (pontos em "A verificar").
-5. **Testar a ingestão de ponta a ponta** com os arquivos de H1: `make import`, `docker compose --profile geo up -d`, conferir `/admin` e `/admin/geo` e ler os imóveis pela API.
+5. **Ajustes vistos no teste com dados reais** (decidir com o Vitor):
+   - o GeoJSON do mapa inteiro tem 6,6 MB e a API não comprime. Ligar compressão (no Caddy ou no Go) e enxugar o formato;
+   - busca de lugares: "sao joze" acha São José (SC) só em 9º, atrás de bairros "São João"; dar prioridade a cidades. Nomes entre parênteses no bairro ("SETOR MEIRELES (SANTA MARIA)") não são achados.
 6. A Etapa 0 só fecha com os critérios de aceite dela (arquivos das 27 UFs em 5 dias, relatório do teste e decisão do servidor). A Etapa 3 (ficha) espera um plano aprovado pelo Vitor.
 
 ## Registro
@@ -91,6 +93,10 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 11/11/2026 | Front refeito com shadcn/ui e mapcn; layout com lista, mapa e filtros à direita; começo da Etapa 4: login por código, organização pessoal, salvos com Row Level Security e teste de isolamento, telas de entrar e de salvos. `make ci` e `make smoke` passam |
 | 14/11/2026 | Divisão do projeto: este repositório vira só o serviço de dados (ingestão e API de leitura). Removidos daqui o login, as contas, os salvos, a sessão, a migração 000006 (nunca foi para produção) e a SPA; o contrato da API passou para `api/openapi.json`. O banco local do Compose estava vazio quando foi religado |
 | 14/11/2026 | API para o app: detalhe e lote por IDs (qualquer situação na lista), histórico, feed de mudanças com cursor e token de serviço. `make ci` e `make smoke` passam |
+| 14/11/2026 | **Primeira coleta real (H1):** o coletor baixou as 27 UFs a partir da rede da equipe, sem falha nem bloqueio (lista de 13/11/2026, 23.769 imóveis, 8,5 MB). `app import` aplicou os 27 arquivos em menos de 2 s: 23.769 ativos, igual à soma das listas; nenhuma linha ignorada nem modalidade desconhecida; 4 cidades sem código do IBGE (distritos no lugar da cidade, como Alexandra-PR e São Luiz do Tapajós-PA) |
+| 14/11/2026 | **Localização com dados reais:** 23.769 endereços em 12 lotes de 2.000, de 6 a 8 s cada (cerca de 80 s no total), com o cadastro já em cache; memória observada de até 340 MB. Precisão: número 30,8%, número aproximado 25,8%, rua 15,5%, bairro 19,3%, cidade 8,5%, sem local 0,1%. **Com pino: 72,1% (meta de 70% atingida)**, de 36,9% em AL a 92,1% em MS (RJ 82,1%, SP 79,4%, GO 52,4%). Raio mediano: rua 185 m, bairro 1,1 km, cidade 12 km. 17.818 imóveis com chave do prédio |
+| 14/11/2026 | `contagem_cnefe` (`address_count`) com precisão de número: apartamentos têm mediana de 212 endereços no número (90% até 500); casas, 1. Ou seja, num prédio é o número de unidades cadastradas no endereço. Com precisão de bairro ou cidade, a contagem é da área, não serve para o prédio |
+| 14/11/2026 | API com a base real: lista em cerca de 20 ms; mapa com 23.738 pontos (17.128 pinos) em 100 ms e 6,6 MB sem compressão; mapa de uma UF em 15 ms |
 
 ## Decisões
 
@@ -152,14 +158,9 @@ Não trate estes pontos como fato. Quando verificar, mova para o Registro com o 
 
 | Ponto | Quando | Como |
 | --- | --- | --- |
-| O coletor baixa as 27 UFs a partir da rede da equipe? | Agora | Primeira execução |
 | O IP do servidor baixa a lista todos os dias? | Etapa 0 | Teste de 7 dias |
 | HTTP 403 ou 429 da Caixa é sempre bloqueio, ou aparece por instabilidade? | Primeiras coletas | Se aparecer, anotar o contexto e decidir com a equipe antes de mudar a regra |
-| Ativos no catálogo = soma das listas do dia, até 2% (critério da Etapa 1) | Com os arquivos de H1 | `make import` e comparar |
-| A Caixa repete um ID em duas UFs ou publica dois arquivos com a mesma data? | Etapa 1, nos primeiros dias | O leitor conta IDs repetidos; o importador registra arquivos da mesma data ignorados |
-| O que `contagem_cnefe` representa em prédios | Etapa 2 | Comparar com prédios conhecidos. Na amostra, um endereço só no bairro veio com 6.005: com precisão de bairro, a contagem é do bairro, não do número |
-| Taxa de acerto da localização sem CEP (meta: 70% no número ou na rua) | Com os arquivos de H1 | `make import`, geocodificador ligado e ler `/admin/geo`. Na amostra de 5 imóveis de Araruama: 1 no número aproximado, 1 na rua, 2 no bairro, 1 só na cidade; tirar o bairro piora |
-| Memória e tempo do lote de localização | Com os arquivos de H1 | Medir num lote de milhares. Medido até agora: primeira execução baixa 1,1 GB do cadastro (fica no cache); lote de 5 endereços em 14 s; 150 MB de memória parado |
+| A Caixa repete um ID em duas UFs ou publica dois arquivos com a mesma data? | Primeiros dias de coleta no servidor (na primeira coleta, nenhum ID repetido) | O leitor conta IDs repetidos; o importador registra arquivos da mesma data ignorados |
 | Setorização de risco: download em lote, formato, municípios cobertos | Etapa 3 | Ler a documentação do Serviço Geológico |
 | Licença dos arquivos da mancha de 2024 | Etapa 3 | Ler os registros no Zenodo |
 | Termos do Google para o painel embutido e a consulta de data | Etapa 3 | Ler os termos; advogado |
@@ -190,7 +191,7 @@ Consultadas na fonte oficial ao instalar.
 
 | # | Tarefa | Quando | Feito |
 | --- | --- | --- | --- |
-| H1 | Rodar o coletor uma vez para o teste de ponta a ponta (`make coletor`; ver "Próximo passo"). Sem agendamento local | Agora | [ ] |
+| H1 | Rodar o coletor uma vez para o teste de ponta a ponta (`make coletor`; ver "Próximo passo"). Sem agendamento local | Agora | [x] 14/11/2026, 27 UFs |
 | H2 | Escolher o servidor candidato e rodar o teste de 7 dias (`docker compose --profile probe`; ver "Próximo passo") | Etapa 0 | [ ] |
 | H9 | Criar o repositório remoto e dar o primeiro push; liga a integração contínua | Agora | [x] `vitortizi/imob` |
 | H3 | Criar a chave do Google Maps **(app)** | Antes da tela da ficha | [ ] |
