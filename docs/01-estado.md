@@ -10,7 +10,7 @@
 
 | Etapa | Entrega | Status |
 | --- | --- | --- |
-| 0 | Coletor, viabilidade, fundação | **Código pronto; aguardando a coleta diária (H1) e o teste de 7 dias (H2)** |
+| 0 | Coletor, viabilidade, fundação | **Código pronto; aguardando a primeira coleta real (H1) e o teste de 7 dias no servidor (H2)** |
 | 1 | Catálogo | **Código pronto; faltam os critérios que dependem de H1 (conferência dos 2%) e de H2 (7 dias de coleta no servidor)** |
 | 2 | Local e busca | **Código pronto** do lado dos dados (localização e API; as telas passaram para o app). Faltam a taxa de 70% com pino e as medições, que dependem dos arquivos de H1 |
 | 3 | Ficha | Não iniciada |
@@ -50,18 +50,14 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 
 ## Próximo passo
 
-1. **(humana, urgente) H1:** compilar o coletor, rodar uma vez e agendar a execução diária. Cada dia sem coleta é histórico perdido para o Relógio da Caixa.
+1. **(humana) H1:** rodar o coletor **uma vez**, no terminal, para testar a ingestão com dados reais. Não há agendamento local: a coleta diária fica só no servidor, feita pelo worker (`collect_daily`, 04:30), sem cron do sistema.
 
    ```
    make coletor
    BOT_CONTACT=SEU_EMAIL bin/coletor
    ```
 
-   Conferir as 27 pastas em `dados/bruto/` e anotar aqui a data da primeira coleta. No `cron`, agende o binário, não `go run`, para mudanças no código não interromperem a coleta:
-
-   ```
-   30 4 * * * cd /caminho/do/imob && BOT_CONTACT=SEU_EMAIL bin/coletor >> dados/coletor.log 2>&1
-   ```
+   Conferir as 27 pastas em `dados/bruto/` e anotar aqui a data. Saída com código 2 é bloqueio: não rodar de novo antes de 24 horas.
 
 2. **(humana) H2:** no servidor candidato, com o repositório e um `.env` com `BOT_CONTACT` e `PROBE_SOURCE_IP` (o IP público do servidor):
 
@@ -74,7 +70,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 
 3. **Etapa 1: código pronto.** O que falta depende de pessoas:
    - Com os arquivos de H1, rodar `make import` e conferir que os imóveis `active` batem com a soma das listas do dia, com até 2% de diferença. Anotar aqui.
-   - Depois de H2, a troca para o servidor, **nesta ordem**: desligar o cron do coletor (dois IPs no mesmo dia ferem a política de coleta); copiar `dados/bruto/` para o servidor sem apagar nada no destino (nunca `rsync --delete`); rodar `app import` no servidor; só então subir com `docker compose -f compose.yaml -f deploy/compose.server.yaml up -d --build`, que liga a coleta. Se o import vier depois, os arquivos do H1 ficam "mais antigos que o último aplicado" e são ignorados.
+   - Depois de H2, subir no servidor, **nesta ordem**: copiar `dados/bruto/` para o servidor sem apagar nada no destino (nunca `rsync --delete`); rodar `app import` no servidor; só então subir com `docker compose -f compose.yaml -f deploy/compose.server.yaml up -d --build`, que liga a coleta diária no worker. Se o import vier depois, os arquivos já coletados ficam "mais antigos que o último aplicado" e são ignorados.
    - Com 7 dias seguidos de coleta das 27 UFs sem intervenção, a Etapa 1 fecha.
 4. **Etapa 2: código pronto.** Com os arquivos de H1 importados:
    - `docker compose --profile geo up -d` e esperar a fila esvaziar em `/admin/geo`;
@@ -140,6 +136,7 @@ Todo o trabalho fica no ramo `dev` (GitHub `vitortizi/imob`). Os ramos `etapa-0`
 | 14/11/2026 | O banco de ingestão continua em PostgreSQL com PostGIS, sem trocar de motor | Volume pequeno (uns 22 mil imóveis ativos); medido p95 de 20 ms na lista e 70 ms no mapa. PostGIS, trigramas e a fila River dependem dele. Se o histórico pesar nas estatísticas, exporta-se para DuckDB |
 | 14/11/2026 | Feed `GET /events` com cursor opaco e atraso de um minuto; sem expor o número interno do evento | A ordem interna não vira identificador público. O atraso evita que o app pule um evento de uma aplicação de arquivo ainda aberta |
 | 14/11/2026 | Token de serviço único (`API_TOKEN`, Bearer) nas rotas de dados; obrigatório em produção | Um consumidor só (o app), pela rede interna. Chaves por cliente só se surgirem outros consumidores |
+| 14/11/2026 | Sem coleta diária local: o agendamento fica só no servidor, pelo worker (`collect_daily`). Localmente, o coletor roda só à mão, para testes | Decisão do Vitor. Consequência aceita: o histórico de preços começa quando o servidor subir; dias antes disso não voltam |
 | 14/11/2026 | Personas revistas: pessoa que compra para si e investidor que compra para clientes, com os imóveis de cada cliente separados. Detalhar depois, no app | Decisão do Vitor |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* **Etapa 4 começa** pelo login e pelos salvos, antes de as etapas anteriores fecharem | Pedido do Vitor: salvar imóveis, e só com conta ("o sistema só funciona as coisas logado"). O Dashboard fica para uma conversa futura |
 | 11/11/2026 | *(substituída em 14/11: passou para o app)* Row Level Security com `SET LOCAL ROLE imob_app` dentro das transações de organização, e não um usuário de banco separado para a aplicação | O usuário do Compose é superusuário (ignora RLS). Trocar de papel só nas operações de organização isola os dados sem mudar coleta, busca e River; o papel não tem senha nem login |
@@ -193,7 +190,7 @@ Consultadas na fonte oficial ao instalar.
 
 | # | Tarefa | Quando | Feito |
 | --- | --- | --- | --- |
-| H1 | Rodar o coletor e agendar a execução diária (`make coletor`; ver "Próximo passo") | Agora | [ ] |
+| H1 | Rodar o coletor uma vez para o teste de ponta a ponta (`make coletor`; ver "Próximo passo"). Sem agendamento local | Agora | [ ] |
 | H2 | Escolher o servidor candidato e rodar o teste de 7 dias (`docker compose --profile probe`; ver "Próximo passo") | Etapa 0 | [ ] |
 | H9 | Criar o repositório remoto e dar o primeiro push; liga a integração contínua | Agora | [x] `vitortizi/imob` |
 | H3 | Criar a chave do Google Maps **(app)** | Antes da tela da ficha | [ ] |
